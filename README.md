@@ -24,7 +24,12 @@ You'll need to do some setting up before you're able to use this project. Work i
 
 When creating events in the calendar, keep in mind the following:
 
-- Create events as all-day events, even for half-day events.
+- Events can be all-day or timed. Timed events affect each AM/PM period their
+  duration overlaps, with AM ending at 12:00 and PM starting at 12:00 in the
+  calendar's timezone.
+- Use all-day events with an `-AM` or `-PM` title suffix to mark half-day
+  absences. For timed events, the event's duration determines which periods
+  are affected.
 - Use the following format for event names:
 
   ```

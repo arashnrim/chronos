@@ -1,7 +1,9 @@
 import { Spinner } from "@components/ui/Spinner";
+import AttendanceContext from "@contexts/AttendanceContext";
 import { IconUserCheck, IconUserX } from "@tabler/icons-react";
-import type { PersonIn, PersonOut } from "@utils/attendance";
-import type { ReactNode } from "react";
+import { type PersonAttendance } from "@utils/attendance";
+import { getCapacityLevelColor } from "@utils/ui";
+import { useContext, type ReactNode } from "react";
 
 type ListVariant = "in" | "out";
 
@@ -9,6 +11,8 @@ const titles: Record<ListVariant, string> = {
   in: "People in",
   out: "People out",
 };
+
+const getPeopleLabel = (count: number) => (count === 1 ? "person" : "people");
 
 const PeopleListShell = ({
   variant,
@@ -25,7 +29,7 @@ const PeopleListShell = ({
 
   return (
     <section
-      className="min-w-0 rounded-lg border bg-card p-5 relative overflow-hidden"
+      className="min-w-0 rounded-lg border bg-card p-5 relative overflow-hidden h-fit"
       aria-label={loading ? `${title} loading` : title}
       aria-busy={loading || undefined}
     >
@@ -54,10 +58,27 @@ export const PeopleList = ({
   people,
 }: {
   variant: ListVariant;
-  people: (PersonIn | PersonOut)[];
+  people: PersonAttendance[];
 }) => {
+  const { data } = useContext(AttendanceContext);
+  const totalPeople = data?.people.length;
+
   return (
-    <PeopleListShell variant={variant}>
+    <PeopleListShell
+      variant={variant}
+      headerContent={
+        <span className="text-muted-foreground">
+          <span
+            className={`text-foreground font-semibold ${variant === "in" && getCapacityLevelColor(people.length, totalPeople ?? 0)}`}
+          >
+            {people.length}
+          </span>{" "}
+          {totalPeople
+            ? `of ${totalPeople} ${getPeopleLabel(totalPeople)}`
+            : getPeopleLabel(people.length)}{" "}
+        </span>
+      }
+    >
       {people.length === 0 ? (
         <p className="py-5 text-center text-muted-foreground z-10">
           {variant === "in" ? "Weird leh, no one's in" : "Everyone in liao"}
@@ -84,15 +105,8 @@ export const PeopleList = ({
               </span>
               <div className="min-w-0">
                 <p className="break-words font-semibold">{person.name}</p>
-                {variant === "in" && "presentPeriod" in person && (
+                {variant === "out" && person.reasons && (
                   <p className="break-words text-xs text-muted-foreground">
-                    In {person.presentPeriod}
-                  </p>
-                )}
-                {variant === "out" && "reasons" in person && (
-                  <p className="break-words text-xs text-muted-foreground">
-                    {"absencePeriod" in person &&
-                      `Out ${person.absencePeriod} · `}
                     {person.reasons.join(", ")}
                   </p>
                 )}

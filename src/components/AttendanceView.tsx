@@ -3,7 +3,7 @@ import { AuthPopup } from "@components/AuthPopup";
 import { SelectedDateBreakdown } from "@components/SelectedDateBreakdown";
 import AttendanceContext from "@contexts/AttendanceContext";
 import { useAttendanceData } from "@hooks/useAttendanceData";
-import { nextWeekday } from "@utils/attendance";
+import { nextWeekday } from "@utils/dateTime";
 import { useEffect, useState } from "react";
 
 const AttendanceView = () => {

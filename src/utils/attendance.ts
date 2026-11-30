@@ -1,56 +1,78 @@
-import type { NormalizedCalendarEvent } from "@utils/normalize-events";
+import type { Person } from "@app-types/config";
+import { type Period, periods as periodsList } from "@app-types/data";
+import { convertCalendarDateTimeToUTC } from "@root/src/utils/dateTime";
+import type { Event } from "@utils/events";
 
-export type Person = { name: string; color: string };
-export type PersonPartial = Person & {
-  absencePeriod: "AM" | "PM";
-  presentPeriod: "AM" | "PM";
-  reasons: string[];
+export type PersonAttendance = Person & {
+  reasons?: string[];
 };
-export type PersonIn = Person | PersonPartial;
-export type PersonOut = (Person & { reasons: string[] }) | PersonPartial;
 export type PeriodAttendance = {
-  peopleIn: PersonIn[];
-  peopleOut: PersonOut[];
+  peopleIn: PersonAttendance[];
+  peopleOut: PersonAttendance[];
 };
-export type Attendance = PeriodAttendance & {
-  periods: { AM: PeriodAttendance; PM: PeriodAttendance };
-};
-
-export const nextWeekday = (date: Date): Date => {
-  const weekday = new Date(date);
-  if (weekday.getDay() === 6) weekday.setDate(weekday.getDate() + 2);
-  if (weekday.getDay() === 0) weekday.setDate(weekday.getDate() + 1);
-  return weekday;
+export type Attendance = {
+  periods: Record<Period, PeriodAttendance>;
 };
 
-const dateValue = (value: string): Date => {
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  return dateOnly
-    ? new Date(
-        Number(dateOnly[1]),
-        Number(dateOnly[2]) - 1,
-        Number(dateOnly[3]),
-      )
-    : new Date(value);
+const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/;
+const dateTimeZonePattern = /(?:Z|[+-]\d{2}:\d{2})$/i;
+
+const eventDateValue = (
+  value: string,
+  calendarTimeZone: string,
+): Date | null => {
+  if (dateOnlyPattern.test(value)) {
+    const utcValue = convertCalendarDateTimeToUTC(
+      `${value}T00:00:00`,
+      calendarTimeZone,
+    );
+    return utcValue ? new Date(utcValue) : null;
+  }
+
+  if (dateTimeZonePattern.test(value)) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  const utcValue = convertCalendarDateTimeToUTC(value, calendarTimeZone);
+  return utcValue ? new Date(utcValue) : null;
 };
 
 export const getAttendance = (
   date: Date,
-  people: readonly Person[],
-  events: readonly NormalizedCalendarEvent[],
+  people: readonly PersonAttendance[],
+  events: readonly Event[],
+  timeZone = "Asia/Singapore",
 ): Attendance => {
-  const startOfDay = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const dayOfMonth = String(date.getDate()).padStart(2, "0");
+  const dateString = `${year}-${month}-${dayOfMonth}`;
+  const nextDate = new Date(
+    Date.UTC(year, date.getMonth(), date.getDate() + 1),
   );
-  const endOfDay = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate() + 1,
+  const nextDateString = `${nextDate.getUTCFullYear()}-${String(
+    nextDate.getUTCMonth() + 1,
+  ).padStart(2, "0")}-${String(nextDate.getUTCDate()).padStart(2, "0")}`;
+  const startOfDay = convertCalendarDateTimeToUTC(
+    `${dateString}T00:00:00`,
+    timeZone,
   );
+  const noon = convertCalendarDateTimeToUTC(`${dateString}T12:00:00`, timeZone);
+  const endOfDay = convertCalendarDateTimeToUTC(
+    `${nextDateString}T00:00:00`,
+    timeZone,
+  );
+  if (!startOfDay || !noon || !endOfDay) {
+    throw new Error(`Could not calculate attendance periods for ${dateString}`);
+  }
+
+  const periodBounds = {
+    AM: [new Date(startOfDay), new Date(noon)] as const,
+    PM: [new Date(noon), new Date(endOfDay)] as const,
+  };
   const reasonsByPeriod: Record<
-    "AM" | "PM",
+    Period,
     Map<string, { reason: string; priority: number }>
   > = {
     AM: new Map(),
@@ -59,14 +81,21 @@ export const getAttendance = (
 
   for (const event of events) {
     if (!event.startDate || !event.endDate) continue;
-    const start = dateValue(event.startDate);
-    const end = dateValue(event.endDate);
-    if (!(start < endOfDay && end > startOfDay)) continue;
+    const start = eventDateValue(event.startDate, timeZone);
+    const end = eventDateValue(event.endDate, timeZone);
+    if (!start || !end || start >= end) continue;
 
-    const affectedPeriods = event.absencePeriod
-      ? [event.absencePeriod]
-      : (["AM", "PM"] as const);
-    for (const period of affectedPeriods) {
+    for (const period of periodsList) {
+      const [periodStart, periodEnd] = periodBounds[period];
+      const overlaps = start < periodEnd && end > periodStart;
+      const isAllDay = dateOnlyPattern.test(event.startDate);
+      if (
+        !overlaps ||
+        (isAllDay && event.absencePeriod && event.absencePeriod !== period)
+      ) {
+        continue;
+      }
+
       for (const person of event.people) {
         const priority = event.type?.priority ?? 0;
         const existing = reasonsByPeriod[period].get(person.name);
@@ -84,60 +113,19 @@ export const getAttendance = (
     AM: getPeriodAttendance(people, reasonsByPeriod.AM),
     PM: getPeriodAttendance(people, reasonsByPeriod.PM),
   };
-  const peopleIn: PersonIn[] = [];
-  const peopleOut: PersonOut[] = [];
-  for (const person of people) {
-    const morningReason = reasonsByPeriod.AM.get(person.name);
-    const afternoonReason = reasonsByPeriod.PM.get(person.name);
-    if (morningReason && afternoonReason) {
-      peopleOut.push({
-        ...person,
-        reasons: [...new Set([morningReason.reason, afternoonReason.reason])],
-      });
-    } else if (morningReason || afternoonReason) {
-      const absencePeriod = morningReason ? "AM" : "PM";
-      const partialPerson: PersonPartial = {
-        ...person,
-        absencePeriod,
-        presentPeriod: morningReason ? "PM" : "AM",
-        reasons: [(morningReason ?? afternoonReason)!.reason],
-      };
-      peopleIn.push(partialPerson);
-      peopleOut.push(partialPerson);
-    } else {
-      peopleIn.push(person);
-    }
-  }
-  return { peopleIn, peopleOut, periods };
+  return { periods };
 };
 
 const getPeriodAttendance = (
-  people: readonly Person[],
+  people: readonly PersonAttendance[],
   reasonsByName: ReadonlyMap<string, { reason: string; priority: number }>,
 ): PeriodAttendance => {
-  const peopleIn: PersonIn[] = [];
-  const peopleOut: PersonOut[] = [];
+  const peopleIn: PersonAttendance[] = [];
+  const peopleOut: PersonAttendance[] = [];
   for (const person of people) {
     const reason = reasonsByName.get(person.name);
     if (reason) peopleOut.push({ ...person, reasons: [reason.reason] });
     else peopleIn.push(person);
   }
   return { peopleIn, peopleOut };
-};
-
-export const getCapacityLevel = (
-  peopleIn: number,
-  total: number,
-): "low" | "medium" | "high" | null => {
-  if (total === 0) return null;
-  const capacity = peopleIn / total;
-  if (capacity < 0.5) return "low";
-  if (capacity <= 0.75) return "medium";
-  return "high";
-};
-
-export const capacityLevelColors = {
-  low: "text-red-700 dark:text-red-400",
-  medium: "text-orange-800 dark:text-orange-400",
-  high: "text-green-700 dark:text-green-400",
 };

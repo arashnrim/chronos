@@ -1,10 +1,12 @@
+import { type Period, periods } from "@app-types/data";
 import { Calendar, CalendarDayButton } from "@components/ui/Calendar";
 import AttendanceContext from "@contexts/AttendanceContext";
+import { getAttendance } from "@utils/attendance";
 import {
-  capacityLevelColors,
-  getAttendance,
   getCapacityLevel,
-} from "@utils/attendance";
+  getCapacityLevelColor,
+  type CapacityLevel,
+} from "@utils/ui";
 import { useContext } from "react";
 import type { DayButton } from "react-day-picker";
 
@@ -12,9 +14,10 @@ const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
   const { state, data } = useContext(AttendanceContext);
 
   const attendance =
-    data && getAttendance(props.day.date, data.people, data.events);
-  const capacityLevels = attendance &&
-    data && {
+    data &&
+    getAttendance(props.day.date, data.people, data.events, data.timeZone);
+  const capacityLevels: Record<Period, CapacityLevel | null> | undefined =
+    attendance && {
       AM: getCapacityLevel(
         attendance.periods.AM.peopleIn.length,
         data.people.length,
@@ -31,7 +34,7 @@ const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
       {...props}
       className="mx-auto w-full max-w-12 !gap-0 sm:max-w-18"
       aria-label={
-        capacityLevels && data && attendance && data.people.length > 0
+        data && attendance && data.people.length > 0
           ? `${label}, AM: ${attendance.periods.AM.peopleIn.length} of ${data.people.length} people in, PM: ${attendance.periods.PM.peopleIn.length} of ${data.people.length} people in`
           : label
       }
@@ -44,15 +47,15 @@ const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
           aria-hidden="true"
           className="flex flex-col !text-[9px] leading-[10px] !opacity-100"
         >
-          {(["AM", "PM"] as const).map((period) => (
+          {periods.map((period) => (
             <span
               key={period}
               className={
                 props.modifiers.selected
                   ? "text-primary-muted"
-                  : capacityLevels[period]
-                    ? capacityLevelColors[capacityLevels[period]]
-                    : "text-muted-foreground"
+                  : (capacityLevels[period] &&
+                      getCapacityLevelColor(capacityLevels[period])) ||
+                    "text-muted-foreground"
               }
             >
               {period} {attendance.periods[period].peopleIn.length}

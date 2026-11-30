@@ -1,10 +1,10 @@
 export const prerender = false;
 
 import type { APIRoute } from "astro";
-import { calendarConfig } from "@utils/calendar-config";
+import { chronosConfig } from "@root/src/utils/config";
 
 export const GET = (() => {
-  const people = calendarConfig.people;
+  const people = chronosConfig.people;
 
   return new Response(JSON.stringify({ people, count: people.length }), {
     headers: {

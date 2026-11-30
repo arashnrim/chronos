@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("astro:env/server", () => ({ CHRONOS_CONFIG_JSON: "{}" }));
 
-import { parseChronosConfig } from "@utils/calendar-config";
-import { normalizeCalendarEvent } from "@utils/normalize-events";
+import { parseChronosConfig } from "@root/src/utils/config";
+import { normalizeEvent } from "@root/src/utils/events";
 
 const config = {
   people: [
@@ -18,7 +18,7 @@ const config = {
 };
 const configJson = JSON.stringify(config);
 
-describe("parseCalendarConfig", () => {
+describe("parseChronosConfig", () => {
   it("parses configured people and event types", () => {
     expect(parseChronosConfig(configJson)).toEqual(config);
   });
@@ -73,7 +73,7 @@ describe("normalizeCalendarEvent", () => {
     ["(PH) Holiday", "PH", "Public Holiday", "Holiday"],
     ["(XYZ) Custom Event", "XYZ", "Custom", "Custom Event"],
   ])("parses %s", (summary, code, label, subject) => {
-    const normalized = normalizeCalendarEvent({ summary }, parsedConfig);
+    const normalized = normalizeEvent({ summary }, parsedConfig);
     expect(normalized).toMatchObject({
       subject,
       type: { code, label, priority: code === "AL" ? 1 : 0 },
@@ -81,7 +81,7 @@ describe("normalizeCalendarEvent", () => {
   });
 
   it("returns only the selected fields and flattens all-day dates", () => {
-    const normalized = normalizeCalendarEvent(
+    const normalized = normalizeEvent(
       {
         summary: "(AL) Person A",
         start: { date: "2026-11-26" },
@@ -98,18 +98,22 @@ describe("normalizeCalendarEvent", () => {
     });
   });
 
+  it("matches the title subject to a configured person case-insensitively", () => {
+    expect(
+      normalizeEvent({ summary: "(AL) person a" }, parsedConfig).people,
+    ).toEqual([{ name: "Person A", color: "#26734D" }]);
+  });
+
   it("flattens timed start and end values", () => {
     expect(
-      normalizeCalendarEvent(
+      normalizeEvent(
         {
           summary: "(AL) Person A",
           start: {
             dateTime: "2026-11-26T09:00:00+08:00",
-            timeZone: "Asia/Singapore",
           },
           end: {
             dateTime: "2026-11-26T10:00:00+08:00",
-            timeZone: "Asia/Singapore",
           },
         },
         parsedConfig,
@@ -125,16 +129,16 @@ describe("normalizeCalendarEvent", () => {
 
   it("preserves the half-day period from the title suffix", () => {
     expect(
-      normalizeCalendarEvent({ summary: "(OFF-PM) Person A" }, parsedConfig),
+      normalizeEvent({ summary: "(OFF-PM) Person A" }, parsedConfig),
     ).toMatchObject({ absencePeriod: "PM" });
     expect(
-      normalizeCalendarEvent({ summary: "(OFF-AM) Person A" }, parsedConfig),
+      normalizeEvent({ summary: "(OFF-AM) Person A" }, parsedConfig),
     ).toMatchObject({ absencePeriod: "AM" });
   });
 
   it("keeps unmatched text as a subject and unknown type code", () => {
     expect(
-      normalizeCalendarEvent({ summary: "(OTHER) Holiday" }, parsedConfig),
+      normalizeEvent({ summary: "(OTHER) Holiday" }, parsedConfig),
     ).toEqual({
       startDate: null,
       endDate: null,
@@ -146,7 +150,7 @@ describe("normalizeCalendarEvent", () => {
 
   it("leaves malformed titles unclassified", () => {
     expect(
-      normalizeCalendarEvent({ summary: "OFF-PM Person A" }, parsedConfig),
+      normalizeEvent({ summary: "OFF-PM Person A" }, parsedConfig),
     ).toEqual({
       startDate: null,
       endDate: null,
@@ -158,7 +162,7 @@ describe("normalizeCalendarEvent", () => {
 
   it("associates all configured people mentioned in the description", () => {
     expect(
-      normalizeCalendarEvent(
+      normalizeEvent(
         {
           summary: "(GD) Team event",
           description: "Participants: Person A and person b. Contact Person A.",
@@ -175,7 +179,7 @@ describe("normalizeCalendarEvent", () => {
 
   it("associates everyone when the description includes that keyword", () => {
     expect(
-      normalizeCalendarEvent(
+      normalizeEvent(
         { summary: "(GD) Team event", description: "Everyone is invited" },
         parsedConfig,
       ).people,
@@ -187,7 +191,7 @@ describe("normalizeCalendarEvent", () => {
 
   it("matches complete names, not names embedded in other words", () => {
     expect(
-      normalizeCalendarEvent(
+      normalizeEvent(
         {
           summary: "invalid title",
           description: "Person Aardvark is attending",

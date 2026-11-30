@@ -1,8 +1,8 @@
 export const prerender = false;
 
-import { calendarConfig } from "@utils/calendar-config";
-import { normalizeCalendarEvents } from "@utils/normalize-events";
-import { getCalendarPeriodBounds } from "@utils/parse";
+import { chronosConfig } from "@utils/config";
+import { normalizeEvents } from "@utils/events";
+import { getCalendarPeriodBounds } from "@root/src/utils/dateTime";
 import type { APIRoute } from "astro";
 import { CALENDAR_ID, GOOGLE_CREDENTIALS_JSON } from "astro:env/server";
 import { google } from "googleapis";
@@ -44,19 +44,19 @@ export const GET = (async ({ request }) => {
   const calendar = google.calendar({ version: "v3", auth });
   let bounds: { timeMin: string; timeMax: string } | null = null;
 
-  if (period && periodValue !== null) {
-    const metadata = await calendar.calendars.get({ calendarId: CALENDAR_ID });
-    const timeZone = metadata.data.timeZone;
-    if (!timeZone) {
-      return new Response(
-        JSON.stringify({ error: "Calendar timezone is unavailable" }),
-        {
-          status: 502,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
+  const metadata = await calendar.calendars.get({ calendarId: CALENDAR_ID });
+  const timeZone = metadata.data.timeZone;
+  if (!timeZone) {
+    return new Response(
+      JSON.stringify({ error: "Calendar timezone is unavailable" }),
+      {
+        status: 502,
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+  }
 
+  if (period && periodValue !== null) {
     bounds = getCalendarPeriodBounds(periodValue, period, timeZone);
     if (!bounds) {
       return badRequest(
@@ -69,14 +69,12 @@ export const GET = (async ({ request }) => {
     calendarId: CALENDAR_ID,
     singleEvents: true,
     orderBy: "startTime",
+    timeZone,
     ...(bounds && { ...bounds }),
   });
-  const events = normalizeCalendarEvents(
-    result.data.items ?? [],
-    calendarConfig,
-  );
+  const events = normalizeEvents(result.data.items ?? [], chronosConfig);
 
-  return new Response(JSON.stringify({ events }), {
+  return new Response(JSON.stringify({ events, timeZone }), {
     headers: {
       "Content-Type": "application/json",
     },

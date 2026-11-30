@@ -1,4 +1,5 @@
-import type { ChronosConfig } from "@utils/calendar-config";
+import type { ChronosConfig, EventType, Person } from "@app-types/config";
+import type { Period } from "@app-types/data";
 
 type CalendarEventLike = {
   summary?: string | null;
@@ -10,60 +11,54 @@ type CalendarEventLike = {
 type CalendarEventDateTime = {
   date?: string | null;
   dateTime?: string | null;
-  timeZone?: string | null;
 };
 
-type EventTypeLabel = Pick<
-  ChronosConfig["eventTypes"][number],
-  "code" | "label" | "priority"
->;
-type PersonLabel = Pick<ChronosConfig["people"][number], "name" | "color">;
-
-export type NormalizedCalendarEvent = {
+export type Event = {
   startDate: string | null;
   endDate: string | null;
-  absencePeriod?: "AM" | "PM";
+  absencePeriod?: Period;
   subject: string | null;
-  people: PersonLabel[];
-  type: EventTypeLabel | null;
+  people: Person[];
+  type: EventType | null;
 };
 
 const titlePattern = /^\(([A-Z][A-Z0-9]*)(?:-(AM|PM))?\)\s+(.+?)\s*$/i;
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const descriptionIncludesPerson = (
+const descriptionIncludesEntity = (
   description: string,
-  name: string,
+  entity: string,
 ): boolean => {
-  const escapedName = escapeRegExp(name);
+  const escapedEntity = escapeRegExp(entity);
   return new RegExp(
-    `(^|[^\\p{L}\\p{N}_])${escapedName}(?=$|[^\\p{L}\\p{N}_])`,
+    `(^|[^\\p{L}\\p{N}_])${escapedEntity}(?=$|[^\\p{L}\\p{N}_])`,
     "iu",
   ).test(description);
 };
 
-export const normalizeCalendarEvent = (
+export const normalizeEvent = (
   event: CalendarEventLike,
   config: ChronosConfig,
-): NormalizedCalendarEvent => {
+): Event => {
   const match = event.summary?.match(titlePattern);
   const subject = match?.[3].trim() ?? null;
-  const configuredPerson = subject
-    ? config.people.find((person) => person.name === subject)
-    : undefined;
+  const subjectName = subject?.toLowerCase();
   const includesEveryone =
     !!event.description &&
-    descriptionIncludesPerson(event.description, "everyone");
-  const people = config.people
-    .filter(
-      (person) =>
-        includesEveryone ||
-        person === configuredPerson ||
-        (!!event.description &&
-          descriptionIncludesPerson(event.description, person.name)),
-    )
-    .map(({ name, color }) => ({ name, color }));
+    descriptionIncludesEntity(event.description, "everyone");
+
+  // Matches someone on three criteria, if:
+  // 1. "everyone" is mentioned in the description
+  // 2. the person's name is in the event title (e.g. for single-person events), or
+  // 3. the person's name is in the description (e.g. for events that involve multiple people).
+  const people = config.people.filter(
+    (person) =>
+      includesEveryone ||
+      person.name.toLowerCase() === subjectName ||
+      (!!event.description &&
+        descriptionIncludesEntity(event.description, person.name)),
+  );
 
   if (!match) {
     return {
@@ -76,15 +71,17 @@ export const normalizeCalendarEvent = (
   }
 
   const typeCode = match[1].toUpperCase();
-  const period = match[2]?.toUpperCase();
+  const halfDayPeriod = match[2]?.toUpperCase() as Period;
   const configuredType = config.eventTypes.find(
-    (eventType) => eventType.code === typeCode,
+    (eventType) => eventType.code.toUpperCase() === typeCode,
   );
 
   return {
     startDate: event.start?.date ?? event.start?.dateTime ?? null,
     endDate: event.end?.date ?? event.end?.dateTime ?? null,
-    ...(period === "AM" || period === "PM" ? { absencePeriod: period } : {}),
+    ...(halfDayPeriod === "AM" || halfDayPeriod === "PM"
+      ? { absencePeriod: halfDayPeriod }
+      : {}),
     subject,
     people,
     type: {
@@ -95,9 +92,9 @@ export const normalizeCalendarEvent = (
   };
 };
 
-export const normalizeCalendarEvents = (
+export const normalizeEvents = (
   events: readonly CalendarEventLike[],
   config: ChronosConfig,
-): NormalizedCalendarEvent[] => {
-  return events.map((event) => normalizeCalendarEvent(event, config));
+): Event[] => {
+  return events.map((event) => normalizeEvent(event, config));
 };

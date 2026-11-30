@@ -1,10 +1,11 @@
-import type { Person } from "@utils/attendance";
-import type { NormalizedCalendarEvent } from "@utils/normalize-events";
+import type { PersonAttendance } from "@utils/attendance";
+import type { Event } from "@root/src/utils/events";
 import { useCallback, useEffect, useState } from "react";
 
 export type CalendarData = {
-  people: Person[];
-  events: NormalizedCalendarEvent[];
+  people: PersonAttendance[];
+  events: Event[];
+  timeZone: string;
 };
 export type LoadState =
   | { status: "loading" }
@@ -54,12 +55,20 @@ export const useAttendanceData = (month: Date) => {
       const [peopleResponse, ...eventResponses] = await Promise.all(
         responses.map((response) => response.json()),
       );
+      const timeZone = eventResponses[0]?.timeZone;
+      if (
+        typeof timeZone !== "string" ||
+        eventResponses.some((response) => response.timeZone !== timeZone)
+      ) {
+        throw new Error("Calendar timezone is unavailable or inconsistent");
+      }
       if (!controller.signal.aborted) {
         setState({
           status: "ready",
           data: {
             people: peopleResponse.people,
             events: eventResponses.flatMap((response) => response.events),
+            timeZone,
           },
         });
       }

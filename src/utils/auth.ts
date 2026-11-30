@@ -1,5 +1,5 @@
+import type { Person } from "@app-types/config";
 import { API_SECRET } from "astro:env/server";
-import type { Person } from "./attendance";
 
 export const isAuthorized = (
   authorization: string | null,

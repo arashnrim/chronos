@@ -1,12 +1,12 @@
-import { isAuthorized } from "@utils/basic-auth";
-import { calendarConfig } from "@utils/calendar-config";
+import { isAuthorized } from "@root/src/utils/auth";
+import { chronosConfig } from "@utils/config";
 import { defineMiddleware } from "astro:middleware";
 
 export const onRequest = defineMiddleware((context, next) => {
   if (context.url.pathname.startsWith("/api/")) {
     const authorized = isAuthorized(
       context.request.headers.get("Authorization"),
-      calendarConfig.people,
+      chronosConfig.people,
     );
 
     if (!authorized) {
