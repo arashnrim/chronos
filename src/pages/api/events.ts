@@ -1,10 +1,14 @@
 export const prerender = false;
 
 import { chronosConfig } from "@utils/config";
-import { normalizeEvents } from "@utils/events";
 import { getCalendarPeriodBounds } from "@utils/dateTime";
+import { normalizeEvents } from "@utils/events";
 import type { APIRoute } from "astro";
-import { CALENDAR_ID, GOOGLE_CREDENTIALS_JSON } from "astro:env/server";
+import {
+  CALENDAR_ID,
+  GOOGLE_CLIENT_EMAIL,
+  GOOGLE_PRIVATE_KEY,
+} from "astro:env/server";
 import { google } from "googleapis";
 
 const badRequest = (error: string) =>
@@ -36,10 +40,12 @@ export const GET = (async ({ request }) => {
   const periodValue =
     period === "date" ? dates[0] : period === "month" ? months[0] : null;
 
-  const scopes = ["https://www.googleapis.com/auth/calendar.readonly"];
   const auth = new google.auth.GoogleAuth({
-    scopes,
-    credentials: JSON.parse(GOOGLE_CREDENTIALS_JSON),
+    credentials: {
+      client_email: GOOGLE_CLIENT_EMAIL,
+      private_key: GOOGLE_PRIVATE_KEY,
+    },
+    scopes: ["https://www.googleapis.com/auth/calendar.readonly"],
   });
   const calendar = google.calendar({ version: "v3", auth });
   let bounds: { timeMin: string; timeMax: string } | null = null;

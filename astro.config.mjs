@@ -12,7 +12,11 @@ export default defineConfig({
     schema: {
       API_SECRET: envField.string({ context: "server", access: "secret" }),
       CALENDAR_ID: envField.string({ context: "server", access: "secret" }),
-      GOOGLE_CREDENTIALS_JSON: envField.string({
+      GOOGLE_CLIENT_EMAIL: envField.string({
+        context: "server",
+        access: "secret",
+      }),
+      GOOGLE_PRIVATE_KEY: envField.string({
         context: "server",
         access: "secret",
       }),

@@ -88,10 +88,11 @@ To run this project, you'll need any Node.js package manager with a Node.js runt
 2. Create a copy of `.env.template` as `.env`, then populate the values as such:
    - `API_SECRET` is the password for the user to enter to authenticate and use the platform.
    - `CALENDAR_ID` is the ID found in the "Integrate calendar" tab of the calendar's settings page.
-   - `GOOGLE_CREDENTIALS_JSON` is a one-line, compact string of the `credentials.json` file. Wrap the string with single quotation marks (i.e. `'{"type":...}'`)
+   - `GOOGLE_CLIENT_EMAIL` is the `client_email` value from `credentials.json`.
+   - `GOOGLE_PRIVATE_KEY` is the `private_key` value from `credentials.json`.
    - `CHRONOS_CONFIG_JSON` is a one-line, compact string of the `chronos-config.json` file. Wrap the string with single quotation marks (i.e. `'{"people":...}'`)
    - Tip: to get a one-line, compact string, you can use VS Code, paste the contents in an editor window, select all lines, then and select "Join lines" from the Command Palette.
-   - When adding these values in Vercel's Environment Variables settings, enter only the JSON itself, without the surrounding single quotation marks or the `VARIABLE_NAME=` prefix. The quotation marks above are for `.env` file syntax; if included in Vercel's value, they are treated as part of the string and make it invalid JSON.
+   - When adding these values in Vercel's Environment Variables settings, enter the value directly without surrounding quotation marks or the `VARIABLE_NAME=` prefix. The quotation marks above are for `.env` file syntax.
 
 ### Deployment
 
