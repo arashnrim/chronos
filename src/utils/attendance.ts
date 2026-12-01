@@ -1,6 +1,6 @@
 import type { Person } from "@app-types/config";
 import { type Period, periods as periodsList } from "@app-types/data";
-import { convertCalendarDateTimeToUTC } from "@root/src/utils/dateTime";
+import { convertCalendarDateTimeToUTC } from "@utils/dateTime";
 import type { Event } from "@utils/events";
 
 export type PersonAttendance = Person & {

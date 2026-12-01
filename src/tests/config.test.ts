@@ -6,7 +6,7 @@ import { normalizeEvent } from "@root/src/utils/events";
 
 const config = {
   people: [
-    { name: "Person A", color: "#26734D" },
+    { name: "Person A", color: "#26734D", groups: ["Engineering"] },
     { name: "Person B", color: "#B5473C" },
   ],
   eventTypes: [
@@ -19,8 +19,14 @@ const config = {
 const configJson = JSON.stringify(config);
 
 describe("parseChronosConfig", () => {
-  it("parses configured people and event types", () => {
-    expect(parseChronosConfig(configJson)).toEqual(config);
+  it("parses configured people and defaults missing groups to an empty list", () => {
+    expect(parseChronosConfig(configJson)).toEqual({
+      ...config,
+      people: [
+        { ...config.people[0], groups: ["Engineering"] },
+        { ...config.people[1], groups: [] },
+      ],
+    });
   });
 
   it("rejects malformed JSON", () => {
@@ -93,7 +99,13 @@ describe("normalizeCalendarEvent", () => {
       startDate: "2026-11-26",
       endDate: "2026-11-27",
       subject: "Person A",
-      people: [{ name: "Person A", color: "#26734D" }],
+      people: [
+        {
+          name: "Person A",
+          color: "#26734D",
+          groups: ["Engineering"],
+        },
+      ],
       type: { code: "AL", label: "Annual Leave", priority: 1 },
     });
   });
@@ -101,7 +113,9 @@ describe("normalizeCalendarEvent", () => {
   it("matches the title subject to a configured person case-insensitively", () => {
     expect(
       normalizeEvent({ summary: "(AL) person a" }, parsedConfig).people,
-    ).toEqual([{ name: "Person A", color: "#26734D" }]);
+    ).toEqual([
+      { name: "Person A", color: "#26734D", groups: ["Engineering"] },
+    ]);
   });
 
   it("flattens timed start and end values", () => {
@@ -122,7 +136,13 @@ describe("normalizeCalendarEvent", () => {
       startDate: "2026-11-26T09:00:00+08:00",
       endDate: "2026-11-26T10:00:00+08:00",
       subject: "Person A",
-      people: [{ name: "Person A", color: "#26734D" }],
+      people: [
+        {
+          name: "Person A",
+          color: "#26734D",
+          groups: ["Engineering"],
+        },
+      ],
       type: { code: "AL", label: "Annual Leave", priority: 1 },
     });
   });
@@ -171,8 +191,12 @@ describe("normalizeCalendarEvent", () => {
       ),
     ).toMatchObject({
       people: [
-        { name: "Person A", color: "#26734D" },
-        { name: "Person B", color: "#B5473C" },
+        {
+          name: "Person A",
+          color: "#26734D",
+          groups: ["Engineering"],
+        },
+        { name: "Person B", color: "#B5473C", groups: [] },
       ],
     });
   });
@@ -184,8 +208,12 @@ describe("normalizeCalendarEvent", () => {
         parsedConfig,
       ).people,
     ).toEqual([
-      { name: "Person A", color: "#26734D" },
-      { name: "Person B", color: "#B5473C" },
+        {
+          name: "Person A",
+          color: "#26734D",
+          groups: ["Engineering"],
+        },
+        { name: "Person B", color: "#B5473C", groups: [] },
     ]);
   });
 

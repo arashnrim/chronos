@@ -1,4 +1,8 @@
+import type { Group } from "@app-types/config";
+
 export type CapacityLevel = "low" | "medium" | "high";
+
+export type ActiveTab = "all" | Group;
 
 export const getCapacityLevel = (
   count: number,

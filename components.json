@@ -13,11 +13,11 @@
   "iconLibrary": "tabler",
   "rtl": false,
   "aliases": {
-    "components": "@root/src/components",
-    "utils": "@root/lib/utils",
-    "ui": "@root/src/components/ui",
-    "lib": "@root/lib",
-    "hooks": "@root/hooks"
+    "components": "@components",
+    "utils": "@utils",
+    "ui": "@components/ui",
+    "lib": "@lib",
+    "hooks": "@hooks"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

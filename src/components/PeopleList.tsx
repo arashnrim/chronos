@@ -1,9 +1,10 @@
 import { Spinner } from "@components/ui/Spinner";
-import AttendanceContext from "@contexts/AttendanceContext";
+import { useAttendanceContext } from "@contexts/AttendanceContext";
 import { IconUserCheck, IconUserX } from "@tabler/icons-react";
 import { type PersonAttendance } from "@utils/attendance";
 import { getCapacityLevelColor } from "@utils/ui";
-import { useContext, type ReactNode } from "react";
+import { type ReactNode } from "react";
+import { Badge } from "./ui/Badge";
 
 type ListVariant = "in" | "out";
 
@@ -60,7 +61,7 @@ export const PeopleList = ({
   variant: ListVariant;
   people: PersonAttendance[];
 }) => {
-  const { data } = useContext(AttendanceContext);
+  const { data } = useAttendanceContext();
   const totalPeople = data?.people.length;
 
   return (
@@ -104,7 +105,16 @@ export const PeopleList = ({
                   .toUpperCase()}
               </span>
               <div className="min-w-0">
-                <p className="break-words font-semibold">{person.name}</p>
+                <div className="flex items-center gap-2">
+                  <p className="break-words font-semibold">{person.name}</p>
+                  <div className="flex flex-wrap gap-1">
+                    {person.groups.map((group) => (
+                      <Badge variant="outline" className="text-xs">
+                        {group}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
                 {variant === "out" && person.reasons && (
                   <p className="break-words text-xs text-muted-foreground">
                     {person.reasons.join(", ")}

@@ -1,4 +1,4 @@
-import { isAuthorized } from "@root/src/utils/auth";
+import { isAuthorized } from "@utils/auth";
 import { chronosConfig } from "@utils/config";
 import { defineMiddleware } from "astro:middleware";
 

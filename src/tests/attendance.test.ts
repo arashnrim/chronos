@@ -5,8 +5,8 @@ import { getCapacityLevel } from "@utils/ui";
 import { describe, expect, it } from "vitest";
 
 const people = [
-  { name: "Alex", color: "#123456" },
-  { name: "Blair", color: "#654321" },
+  { name: "Alex", color: "#123456", groups: [] },
+  { name: "Blair", color: "#654321", groups: [] },
 ];
 
 const event = (overrides: Partial<Event> = {}): Event => ({

@@ -4,11 +4,13 @@ import { SelectedDateBreakdown } from "@components/SelectedDateBreakdown";
 import AttendanceContext from "@contexts/AttendanceContext";
 import { useAttendanceData } from "@hooks/useAttendanceData";
 import { nextWeekday } from "@utils/dateTime";
+import type { ActiveTab } from "@utils/ui";
 import { useEffect, useState } from "react";
 
 const AttendanceView = () => {
   const [selected, setSelected] = useState(() => nextWeekday(new Date()));
   const [month, setMonth] = useState(() => new Date(selected));
+  const [activeTab, setActiveTab] = useState<ActiveTab>("all");
   const { state, retry } = useAttendanceData(month);
   const [authAttempt, setAuthAttempt] = useState<number | null>(null);
 
@@ -22,7 +24,12 @@ const AttendanceView = () => {
 
   return (
     <AttendanceContext.Provider
-      value={{ state, data: state.status === "ready" ? state.data : undefined }}
+      value={{
+        state,
+        data: state.status === "ready" ? state.data : undefined,
+        activeTab,
+        setActiveTab,
+      }}
     >
       {authAttempt !== null && (
         <AuthPopup attempt={authAttempt} onRetry={retry} />

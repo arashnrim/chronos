@@ -2,7 +2,7 @@ export const prerender = false;
 
 import { chronosConfig } from "@utils/config";
 import { normalizeEvents } from "@utils/events";
-import { getCalendarPeriodBounds } from "@root/src/utils/dateTime";
+import { getCalendarPeriodBounds } from "@utils/dateTime";
 import type { APIRoute } from "astro";
 import { CALENDAR_ID, GOOGLE_CREDENTIALS_JSON } from "astro:env/server";
 import { google } from "googleapis";

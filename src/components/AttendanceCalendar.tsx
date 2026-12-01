@@ -1,30 +1,32 @@
 import { type Period, periods } from "@app-types/data";
 import { Calendar, CalendarDayButton } from "@components/ui/Calendar";
-import AttendanceContext from "@contexts/AttendanceContext";
+import { useAttendanceContext } from "@contexts/AttendanceContext";
 import { getAttendance } from "@utils/attendance";
 import {
   getCapacityLevel,
   getCapacityLevelColor,
   type CapacityLevel,
 } from "@utils/ui";
-import { useContext } from "react";
 import type { DayButton } from "react-day-picker";
 
 const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
-  const { state, data } = useContext(AttendanceContext);
+  const { state, data, activeTab } = useAttendanceContext();
+  const people =
+    data?.people.filter(
+      (person) => activeTab === "all" || person.groups.includes(activeTab.name),
+    ) ?? [];
 
   const attendance =
-    data &&
-    getAttendance(props.day.date, data.people, data.events, data.timeZone);
+    data && getAttendance(props.day.date, people, data.events, data.timeZone);
   const capacityLevels: Record<Period, CapacityLevel | null> | undefined =
     attendance && {
       AM: getCapacityLevel(
         attendance.periods.AM.peopleIn.length,
-        data.people.length,
+        people.length,
       ),
       PM: getCapacityLevel(
         attendance.periods.PM.peopleIn.length,
-        data.people.length,
+        people.length,
       ),
     };
   const label = props["aria-label"];
@@ -34,15 +36,15 @@ const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
       {...props}
       className="mx-auto w-full max-w-12 !gap-0 sm:max-w-18"
       aria-label={
-        data && attendance && data.people.length > 0
-          ? `${label}, AM: ${attendance.periods.AM.peopleIn.length} of ${data.people.length} people in, PM: ${attendance.periods.PM.peopleIn.length} of ${data.people.length} people in`
+        data && attendance && people.length > 0
+          ? `${label}, AM: ${attendance.periods.AM.peopleIn.length} of ${people.length} people in, PM: ${attendance.periods.PM.peopleIn.length} of ${people.length} people in`
           : label
       }
     >
       <span className="!text-xl font-semibold !opacity-100">
         {props.children}
       </span>
-      {capacityLevels && attendance && data && data.people.length > 0 && (
+      {capacityLevels && attendance && data && people.length > 0 && (
         <span
           aria-hidden="true"
           className="flex flex-col !text-[9px] leading-[10px] !opacity-100"

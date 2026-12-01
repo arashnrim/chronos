@@ -1,9 +1,11 @@
+import type { Group } from "@app-types/config";
 import type { PersonAttendance } from "@utils/attendance";
-import type { Event } from "@root/src/utils/events";
+import type { Event } from "@utils/events";
 import { useCallback, useEffect, useState } from "react";
 
 export type CalendarData = {
   people: PersonAttendance[];
+  groups: Group[];
   events: Event[];
   timeZone: string;
 };
@@ -67,6 +69,7 @@ export const useAttendanceData = (month: Date) => {
           status: "ready",
           data: {
             people: peopleResponse.people,
+            groups: peopleResponse.groups,
             events: eventResponses.flatMap((response) => response.events),
             timeZone,
           },

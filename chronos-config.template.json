@@ -1,6 +1,6 @@
 {
   "people": [
-    { "name": "Person A", "color": "#1A2B3C" },
+    { "name": "Person A", "color": "#1A2B3C", "groups": ["Group 1"] },
     { "name": "Person B", "color": "#4D5E6F" }
   ],
   "eventTypes": [

@@ -70,7 +70,7 @@ To run this project, you'll need any Node.js package manager with a Node.js runt
    ```json
    {
      "people": [
-       { "name": "Person A", "color": "#1A2B3C" },
+       { "name": "Person A", "color": "#1A2B3C", "groups": ["Group 1"] },
        { "name": "Person B", "color": "#4D5E6F" }
      ],
      "eventTypes": [
@@ -80,14 +80,16 @@ To run this project, you'll need any Node.js package manager with a Node.js runt
    }
    ```
 
-   Event types may include a numeric `priority` (defaults to `0`). If a person has overlapping events, Chronos displays only the reason with the highest priority.
+   A person must have a `name` and `color`. `groups` is an optional list that specifies additional groups that the people list can later be filtered with.
+
+   Event types must include a `code`, which must match `<TYPE>` in the event name, and `label`. They may also include a numeric `priority` (defaults to `0`). If a person has overlapping events, Chronos displays only the reason with the highest priority.
 
 2. Create a copy of `.env.template` as `.env`, then populate the values as such:
    - `API_SECRET` is the password for the user to enter to authenticate and use the platform.
    - `CALENDAR_ID` is the ID found in the "Integrate calendar" tab of the calendar's settings page.
    - `GOOGLE_CREDENTIALS_JSON` is a one-line, compact string of the `credentials.json` file. Wrap the string with single quotation marks (i.e. `'{"type":...}'`)
    - `CHRONOS_CONFIG_JSON` is a one-line, compact string of the `chronos-config.json` file. Wrap the string with single quotation marks (i.e. `'{"people":...}'`)
-   - Tip: to get a one-line, compact string, you can use VS Code and select "Join lines" from the Command Palette.
+   - Tip: to get a one-line, compact string, you can use VS Code, paste the contents in an editor window, select all lines, then and select "Join lines" from the Command Palette.
    - When adding these values in Vercel's Environment Variables settings, enter only the JSON itself, without the surrounding single quotation marks or the `VARIABLE_NAME=` prefix. The quotation marks above are for `.env` file syntax; if included in Vercel's value, they are treated as part of the string and make it invalid JSON.
 
 ### Deployment

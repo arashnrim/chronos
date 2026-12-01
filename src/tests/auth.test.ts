@@ -3,7 +3,7 @@ vi.mock("astro:env/server", () => ({ API_SECRET: "secret" }));
 
 import { isAuthorized } from "@utils/auth";
 
-const people = [{ name: "Alex Smith", color: "#26734D" }];
+const people = [{ name: "Alex Smith", color: "#26734D", groups: [] }];
 
 const basicAuthorization = (username: string, password: string) =>
   `Basic ${btoa(`${username}:${password}`)}`;

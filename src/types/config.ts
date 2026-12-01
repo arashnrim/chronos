@@ -3,10 +3,16 @@ import { z } from "zod";
 const nonEmptyString = z.string().trim().min(1);
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
+export type Group = {
+  id: string;
+  name: string;
+};
+
 const personSchema = z
   .object({
     name: nonEmptyString,
     color: hexColor,
+    groups: z.array(nonEmptyString).optional().default([]),
   })
   .strict();
 export type Person = z.infer<typeof personSchema>;

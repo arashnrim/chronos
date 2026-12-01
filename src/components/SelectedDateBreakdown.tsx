@@ -1,9 +1,9 @@
 import { periods } from "@app-types/data";
 import { PeopleList, PeopleListLoading } from "@components/PeopleList";
 import { Button } from "@components/ui/Button";
-import AttendanceContext from "@contexts/AttendanceContext";
+import { Tabs, TabsList, TabsTrigger } from "@components/ui/Tabs";
+import { useAttendanceContext } from "@contexts/AttendanceContext";
 import { getAttendance } from "@utils/attendance";
-import { useContext } from "react";
 
 export const SelectedDateBreakdown = ({
   selectedDate,
@@ -12,7 +12,7 @@ export const SelectedDateBreakdown = ({
   selectedDate: Date;
   onRetry: () => void;
 }) => {
-  const { state, data } = useContext(AttendanceContext);
+  const { state, data, activeTab, setActiveTab } = useAttendanceContext();
   const attendance = data
     ? getAttendance(selectedDate, data.people, data.events, data.timeZone)
     : null;
@@ -28,6 +28,28 @@ export const SelectedDateBreakdown = ({
           year: "numeric",
         })}
       </h2>
+      <div className="mt-4">
+        <Tabs
+          value={activeTab === "all" ? "all" : activeTab.id}
+          onValueChange={(value) => {
+            if (value === "all") {
+              setActiveTab("all");
+              return;
+            }
+            const group = data?.groups.find(({ id }) => id === value);
+            if (group) setActiveTab(group);
+          }}
+        >
+          <TabsList>
+            <TabsTrigger value="all">All</TabsTrigger>
+            {data?.groups.map((group) => (
+              <TabsTrigger key={group.id} value={group.id}>
+                {group.name}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
       {(state.status === "loading" || state.status === "unauthorized") && (
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           {periods.map((period) => (
@@ -38,7 +60,7 @@ export const SelectedDateBreakdown = ({
               >
                 {period}{" "}
                 <span className="text-sm text-muted-foreground">
-                  ({period === "AM" ? "before" : "after"} noon)
+                  ({period === "AM" ? "before" : "after"} lunch)
                 </span>
               </h3>
               <div className="flex gap-4 flex-col">
@@ -75,17 +97,25 @@ export const SelectedDateBreakdown = ({
                 >
                   {period}{" "}
                   <span className="text-sm text-muted-foreground">
-                    ({period === "AM" ? "before" : "after"} noon)
+                    ({period === "AM" ? "before" : "after"} lunch)
                   </span>
                 </h3>
                 <div className="flex gap-4 flex-col">
                   <PeopleList
                     variant="in"
-                    people={attendance.periods[period].peopleIn}
+                    people={attendance.periods[period].peopleIn.filter(
+                      (person) =>
+                        activeTab === "all" ||
+                        person.groups.includes(activeTab.name),
+                    )}
                   />
                   <PeopleList
                     variant="out"
-                    people={attendance.periods[period].peopleOut}
+                    people={attendance.periods[period].peopleOut.filter(
+                      (person) =>
+                        activeTab === "all" ||
+                        person.groups.includes(activeTab.name),
+                    )}
                   />
                 </div>
               </section>
