@@ -15,26 +15,43 @@ export const getCapacityLevel = (
   return "high";
 };
 
-export const capacityLevelColors = {
+export const textCapacityLevelColors = {
   low: "text-red-700 dark:text-red-400",
-  medium: "text-orange-800 dark:text-orange-400",
-  high: "text-green-700 dark:text-green-400",
+  medium: "text-orange-500 dark:text-orange-300",
+  high: "text-green-700 dark:text-green-500",
+};
+
+export const backgroundCapacityLevelColors = {
+  low: "bg-red-700 dark:bg-red-400",
+  medium: "bg-orange-500 dark:bg-orange-300",
+  high: "bg-green-700 dark:bg-green-500",
 };
 
 type GetCapacityLevelColorInput = {
-  (count: number, total: number): string | null;
-  (level: CapacityLevel): string | null;
+  (forUse: "text" | "background", count: number, total: number): string | null;
+  (forUse: "text" | "background", level: CapacityLevel): string | null;
 };
 
 export const getCapacityLevelColor: GetCapacityLevelColorInput = (
+  forUse: "text" | "background",
   countOrLevel: number | CapacityLevel,
   total?: number,
 ) => {
   if (typeof countOrLevel === "number" && total) {
     const capacityLevel = getCapacityLevel(countOrLevel, total);
-    return capacityLevel ? capacityLevelColors[capacityLevel] : null;
+    if (forUse === "text") {
+      return capacityLevel ? textCapacityLevelColors[capacityLevel] : null;
+    } else {
+      return capacityLevel
+        ? backgroundCapacityLevelColors[capacityLevel]
+        : null;
+    }
   } else if (typeof countOrLevel === "string") {
-    return capacityLevelColors[countOrLevel];
+    if (forUse === "text") {
+      return textCapacityLevelColors[countOrLevel];
+    } else {
+      return backgroundCapacityLevelColors[countOrLevel];
+    }
   } else {
     return null;
   }

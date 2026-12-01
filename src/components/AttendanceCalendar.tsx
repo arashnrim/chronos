@@ -56,7 +56,7 @@ const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
                 props.modifiers.selected
                   ? "text-primary-muted"
                   : (capacityLevels[period] &&
-                      getCapacityLevelColor(capacityLevels[period])) ||
+                      getCapacityLevelColor("text", capacityLevels[period])) ||
                     "text-muted-foreground"
               }
             >
@@ -120,20 +120,23 @@ export const AttendanceCalendar = ({
       >
         <span>Capacity is</span>
         <span className="flex items-center gap-1">
-          <span aria-hidden="true" className="size-2 rounded-full bg-red-600" />
+          <span
+            aria-hidden="true"
+            className={`size-2 rounded-full ${getCapacityLevelColor("background", "low")}`}
+          />
           below 50%
         </span>
         <span className="flex items-center gap-1">
           <span
             aria-hidden="true"
-            className="size-2 rounded-full bg-orange-500"
+            className={`size-2 rounded-full ${getCapacityLevelColor("background", "medium")}`}
           />
           between 50 and 75%
         </span>
         <span className="flex items-center gap-1">
           <span
             aria-hidden="true"
-            className="size-2 rounded-full bg-green-600"
+            className={`size-2 rounded-full ${getCapacityLevelColor("background", "high")}`}
           />
           more than 75%
         </span>

@@ -1,9 +1,10 @@
-import { periods } from "@app-types/data";
+import { type Period } from "@app-types/data";
 import { PeopleList, PeopleListLoading } from "@components/PeopleList";
 import { Button } from "@components/ui/Button";
 import { Tabs, TabsList, TabsTrigger } from "@components/ui/Tabs";
 import { useAttendanceContext } from "@contexts/AttendanceContext";
 import { getAttendance } from "@utils/attendance";
+import { useState } from "react";
 
 export const SelectedDateBreakdown = ({
   selectedDate,
@@ -13,13 +14,16 @@ export const SelectedDateBreakdown = ({
   onRetry: () => void;
 }) => {
   const { state, data, activeTab, setActiveTab } = useAttendanceContext();
+  const [selectedPeriod, setSelectedPeriod] = useState<Period>(() =>
+    new Date().getHours() >= 12 ? "PM" : "AM",
+  );
   const attendance = data
     ? getAttendance(selectedDate, data.people, data.events, data.timeZone)
     : null;
   const totalPeople = data?.people.length ?? 0;
 
   return (
-    <div className="mt-8" aria-live="polite">
+    <section className="mt-8" aria-live="polite">
       <h2 className="text-xl font-bold">
         {selectedDate.toLocaleDateString(undefined, {
           weekday: "long",
@@ -28,7 +32,23 @@ export const SelectedDateBreakdown = ({
           year: "numeric",
         })}
       </h2>
-      <div className="mt-4">
+      <div className="mt-4 flex items-center flex-wrap gap-4">
+        <Tabs value={selectedPeriod} onValueChange={setSelectedPeriod}>
+          <TabsList>
+            <TabsTrigger value="AM">
+              AM{" "}
+              <span className="text-xs text-muted-foreground">
+                (before lunch)
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value="PM">
+              PM{" "}
+              <span className="text-xs text-muted-foreground">
+                (after lunch)
+              </span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
         <Tabs
           value={activeTab === "all" ? "all" : activeTab.id}
           onValueChange={(value) => {
@@ -51,24 +71,13 @@ export const SelectedDateBreakdown = ({
         </Tabs>
       </div>
       {(state.status === "loading" || state.status === "unauthorized") && (
-        <div className="mt-4 grid gap-6 lg:grid-cols-2">
-          {periods.map((period) => (
-            <section key={period} aria-labelledby={`period-${period}`}>
-              <h3
-                id={`period-${period}`}
-                className="mb-3 text-lg font-semibold"
-              >
-                {period}{" "}
-                <span className="text-sm text-muted-foreground">
-                  ({period === "AM" ? "before" : "after"} lunch)
-                </span>
-              </h3>
-              <div className="flex gap-4 flex-col">
-                <PeopleListLoading variant="in" />
-                <PeopleListLoading variant="out" />
-              </div>
-            </section>
-          ))}
+        <div
+          key={selectedPeriod}
+          aria-labelledby={`period-${selectedPeriod}`}
+          className="mt-4 grid gap-6 lg:grid-cols-2"
+        >
+          <PeopleListLoading variant="in" />
+          <PeopleListLoading variant="out" />
         </div>
       )}
       {state.status === "error" && (
@@ -84,45 +93,32 @@ export const SelectedDateBreakdown = ({
       {state.status === "ready" && attendance && (
         <>
           {totalPeople === 0 && (
-            <p className="mt-3 text-sm text-muted-foreground">
+            <p className="mt-4 text-sm text-muted-foreground">
               No one's configured yet
             </p>
           )}
-          <div className="mt-4 grid gap-6 lg:grid-cols-2">
-            {periods.map((period) => (
-              <section key={period} aria-labelledby={`period-${period}`}>
-                <h3
-                  id={`period-${period}`}
-                  className="mb-3 text-lg font-semibold"
-                >
-                  {period}{" "}
-                  <span className="text-sm text-muted-foreground">
-                    ({period === "AM" ? "before" : "after"} lunch)
-                  </span>
-                </h3>
-                <div className="flex gap-4 flex-col">
-                  <PeopleList
-                    variant="in"
-                    people={attendance.periods[period].peopleIn.filter(
-                      (person) =>
-                        activeTab === "all" ||
-                        person.groups.includes(activeTab.name),
-                    )}
-                  />
-                  <PeopleList
-                    variant="out"
-                    people={attendance.periods[period].peopleOut.filter(
-                      (person) =>
-                        activeTab === "all" ||
-                        person.groups.includes(activeTab.name),
-                    )}
-                  />
-                </div>
-              </section>
-            ))}
+          <div
+            key={selectedPeriod}
+            aria-labelledby={`period-${selectedPeriod}`}
+            className="mt-4 grid gap-6 lg:grid-cols-2"
+          >
+            <PeopleList
+              variant="in"
+              people={attendance.periods[selectedPeriod].peopleIn.filter(
+                (person) =>
+                  activeTab === "all" || person.groups.includes(activeTab.name),
+              )}
+            />
+            <PeopleList
+              variant="out"
+              people={attendance.periods[selectedPeriod].peopleOut.filter(
+                (person) =>
+                  activeTab === "all" || person.groups.includes(activeTab.name),
+              )}
+            />
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 };
