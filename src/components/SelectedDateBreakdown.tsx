@@ -3,7 +3,7 @@ import { PeopleList, PeopleListLoading } from "@components/PeopleList";
 import { Button } from "@components/ui/Button";
 import { Tabs, TabsList, TabsTrigger } from "@components/ui/Tabs";
 import { useAttendanceContext } from "@contexts/AttendanceContext";
-import { getAttendance } from "@utils/attendance";
+import { getAttendanceForDate } from "@utils/attendance";
 import { useState } from "react";
 
 export const SelectedDateBreakdown = ({
@@ -18,7 +18,12 @@ export const SelectedDateBreakdown = ({
     new Date().getHours() >= 12 ? "PM" : "AM",
   );
   const attendance = data
-    ? getAttendance(selectedDate, data.people, data.events, data.timeZone)
+    ? getAttendanceForDate(
+        selectedDate,
+        data.people,
+        data.events,
+        data.timeZone,
+      )
     : null;
   const totalPeople = data?.people.length ?? 0;
 
@@ -104,14 +109,14 @@ export const SelectedDateBreakdown = ({
           >
             <PeopleList
               variant="in"
-              people={attendance.periods[selectedPeriod].peopleIn.filter(
+              people={attendance[selectedPeriod].peopleIn.filter(
                 (person) =>
                   activeTab === "all" || person.groups.includes(activeTab.name),
               )}
             />
             <PeopleList
               variant="out"
-              people={attendance.periods[selectedPeriod].peopleOut.filter(
+              people={attendance[selectedPeriod].peopleOut.filter(
                 (person) =>
                   activeTab === "all" || person.groups.includes(activeTab.name),
               )}

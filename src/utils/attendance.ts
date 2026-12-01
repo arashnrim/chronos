@@ -1,18 +1,16 @@
 import type { Person } from "@app-types/config";
-import { type Period, periods as periodsList } from "@app-types/data";
+import { type Period, periods } from "@app-types/data";
 import { convertCalendarDateTimeToUTC } from "@utils/dateTime";
 import type { Event } from "@utils/events";
 
 export type PersonAttendance = Person & {
-  reasons?: string[];
+  reason?: Pick<Event, "type" | "subject">;
 };
 export type PeriodAttendance = {
   peopleIn: PersonAttendance[];
   peopleOut: PersonAttendance[];
 };
-export type Attendance = {
-  periods: Record<Period, PeriodAttendance>;
-};
+export type Attendance = Record<Period, PeriodAttendance>;
 
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/;
 const dateTimeZonePattern = /(?:Z|[+-]\d{2}:\d{2})$/i;
@@ -38,12 +36,13 @@ const eventDateValue = (
   return utcValue ? new Date(utcValue) : null;
 };
 
-export const getAttendance = (
+export const getAttendanceForDate = (
   date: Date,
   people: readonly PersonAttendance[],
   events: readonly Event[],
   timeZone = "Asia/Singapore",
 ): Attendance => {
+  // Calculates the bounds needed to determine attendance for different periods of the day
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const dayOfMonth = String(date.getDate()).padStart(2, "0");
@@ -71,9 +70,9 @@ export const getAttendance = (
     AM: [new Date(startOfDay), new Date(noon)] as const,
     PM: [new Date(noon), new Date(endOfDay)] as const,
   };
-  const reasonsByPeriod: Record<
+  const periodEvents: Record<
     Period,
-    Map<string, { reason: string; priority: number }>
+    Map<string, Pick<Event, "type" | "subject">>
   > = {
     AM: new Map(),
     PM: new Map(),
@@ -85,7 +84,7 @@ export const getAttendance = (
     const end = eventDateValue(event.endDate, timeZone);
     if (!start || !end || start >= end) continue;
 
-    for (const period of periodsList) {
+    for (const period of periods) {
       const [periodStart, periodEnd] = periodBounds[period];
       const overlaps = start < periodEnd && end > periodStart;
       const isAllDay = dateOnlyPattern.test(event.startDate);
@@ -98,34 +97,36 @@ export const getAttendance = (
 
       for (const person of event.people) {
         const priority = event.type?.priority ?? 0;
-        const existing = reasonsByPeriod[period].get(person.name);
-        if (!existing || priority > existing.priority) {
-          reasonsByPeriod[period].set(person.name, {
-            reason: event.type?.label ?? "Reason unavailable",
-            priority,
+        const existing = periodEvents[period].get(person.name);
+        if (!existing || priority > (existing.type?.priority ?? 0)) {
+          periodEvents[period].set(person.name, {
+            type: event.type,
+            subject: event.subject,
           });
         }
       }
     }
   }
 
-  const periods = {
-    AM: getPeriodAttendance(people, reasonsByPeriod.AM),
-    PM: getPeriodAttendance(people, reasonsByPeriod.PM),
+  const periodAttendances = {
+    AM: getPeriodAttendance(people, periodEvents.AM),
+    PM: getPeriodAttendance(people, periodEvents.PM),
   };
-  return { periods };
+  return periodAttendances;
 };
 
 const getPeriodAttendance = (
-  people: readonly PersonAttendance[],
-  reasonsByName: ReadonlyMap<string, { reason: string; priority: number }>,
+  people: readonly Person[],
+  periodEvents: ReadonlyMap<string, Pick<Event, "type" | "subject">>,
 ): PeriodAttendance => {
   const peopleIn: PersonAttendance[] = [];
   const peopleOut: PersonAttendance[] = [];
+
   for (const person of people) {
-    const reason = reasonsByName.get(person.name);
-    if (reason) peopleOut.push({ ...person, reasons: [reason.reason] });
-    else peopleIn.push(person);
+    const reason = periodEvents.get(person.name);
+    if (reason) {
+      peopleOut.push({ ...person, reason });
+    } else peopleIn.push(person);
   }
   return { peopleIn, peopleOut };
 };

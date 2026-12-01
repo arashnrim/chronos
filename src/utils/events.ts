@@ -72,7 +72,7 @@ export const normalizeEvent = (
 
   const typeCode = match[1].toUpperCase();
   const halfDayPeriod = match[2]?.toUpperCase() as Period;
-  const configuredType = config.eventTypes.find(
+  const configuredType: EventType | undefined = config.eventTypes.find(
     (eventType) => eventType.code.toUpperCase() === typeCode,
   );
 
@@ -84,10 +84,11 @@ export const normalizeEvent = (
       : {}),
     subject,
     people,
-    type: {
+    type: configuredType || {
       code: typeCode,
-      label: configuredType?.label ?? typeCode,
-      priority: configuredType?.priority ?? 0,
+      label: typeCode,
+      priority: 0,
+      showSubject: false,
     },
   };
 };

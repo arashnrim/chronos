@@ -21,7 +21,8 @@ const eventTypeSchema = z
   .object({
     code: z.string().regex(/^[A-Z][A-Z0-9]*$/),
     label: nonEmptyString,
-    priority: z.number().optional(),
+    priority: z.number().optional().default(0),
+    showSubject: z.boolean().optional().default(false),
   })
   .strict();
 export type EventType = z.infer<typeof eventTypeSchema>;

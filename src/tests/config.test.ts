@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("astro:env/server", () => ({ CHRONOS_CONFIG_JSON: "{}" }));
 
-import { parseChronosConfig } from "@root/src/utils/config";
-import { normalizeEvent } from "@root/src/utils/events";
+import { parseChronosConfig } from "@utils/config";
+import { normalizeEvent } from "@utils/events";
 
 const config = {
   people: [
@@ -26,6 +26,11 @@ describe("parseChronosConfig", () => {
         { ...config.people[0], groups: ["Engineering"] },
         { ...config.people[1], groups: [] },
       ],
+      eventTypes: config.eventTypes.map((eventType) => ({
+        ...eventType,
+        priority: eventType.priority ?? 0,
+        showSubject: false,
+      })),
     });
   });
 
@@ -106,8 +111,30 @@ describe("normalizeCalendarEvent", () => {
           groups: ["Engineering"],
         },
       ],
-      type: { code: "AL", label: "Annual Leave", priority: 1 },
+      type: {
+        code: "AL",
+        label: "Annual Leave",
+        priority: 1,
+        showSubject: false,
+      },
     });
+  });
+
+  it("preserves whether the configured event type shows its subject", () => {
+    const configWithSubject = parseChronosConfig(
+      JSON.stringify({
+        ...config,
+        eventTypes: config.eventTypes.map((eventType) =>
+          eventType.code === "AL"
+            ? { ...eventType, showSubject: true }
+            : eventType,
+        ),
+      }),
+    );
+
+    expect(
+      normalizeEvent({ summary: "(AL) Person A" }, configWithSubject).type,
+    ).toMatchObject({ showSubject: true });
   });
 
   it("matches the title subject to a configured person case-insensitively", () => {
@@ -143,7 +170,12 @@ describe("normalizeCalendarEvent", () => {
           groups: ["Engineering"],
         },
       ],
-      type: { code: "AL", label: "Annual Leave", priority: 1 },
+      type: {
+        code: "AL",
+        label: "Annual Leave",
+        priority: 1,
+        showSubject: false,
+      },
     });
   });
 
@@ -164,7 +196,12 @@ describe("normalizeCalendarEvent", () => {
       endDate: null,
       subject: "Holiday",
       people: [],
-      type: { code: "OTHER", label: "OTHER", priority: 0 },
+      type: {
+        code: "OTHER",
+        label: "OTHER",
+        priority: 0,
+        showSubject: false,
+      },
     });
   });
 
@@ -208,12 +245,12 @@ describe("normalizeCalendarEvent", () => {
         parsedConfig,
       ).people,
     ).toEqual([
-        {
-          name: "Person A",
-          color: "#26734D",
-          groups: ["Engineering"],
-        },
-        { name: "Person B", color: "#B5473C", groups: [] },
+      {
+        name: "Person A",
+        color: "#26734D",
+        groups: ["Engineering"],
+      },
+      { name: "Person B", color: "#B5473C", groups: [] },
     ]);
   });
 

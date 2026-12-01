@@ -1,14 +1,14 @@
-import type { Group } from "@app-types/config";
-import type { PersonAttendance } from "@utils/attendance";
+import type { Group, Person } from "@app-types/config";
 import type { Event } from "@utils/events";
 import { useCallback, useEffect, useState } from "react";
 
 export type CalendarData = {
-  people: PersonAttendance[];
+  people: Person[];
   groups: Group[];
   events: Event[];
   timeZone: string;
 };
+
 export type LoadState =
   | { status: "loading" }
   | { status: "unauthorized"; attempt: number }

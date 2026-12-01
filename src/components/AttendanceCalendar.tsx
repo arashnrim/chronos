@@ -1,7 +1,7 @@
 import { type Period, periods } from "@app-types/data";
 import { Calendar, CalendarDayButton } from "@components/ui/Calendar";
 import { useAttendanceContext } from "@contexts/AttendanceContext";
-import { getAttendance } from "@utils/attendance";
+import { getAttendanceForDate } from "@utils/attendance";
 import {
   getCapacityLevel,
   getCapacityLevelColor,
@@ -17,17 +17,12 @@ const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
     ) ?? [];
 
   const attendance =
-    data && getAttendance(props.day.date, people, data.events, data.timeZone);
+    data &&
+    getAttendanceForDate(props.day.date, people, data.events, data.timeZone);
   const capacityLevels: Record<Period, CapacityLevel | null> | undefined =
     attendance && {
-      AM: getCapacityLevel(
-        attendance.periods.AM.peopleIn.length,
-        people.length,
-      ),
-      PM: getCapacityLevel(
-        attendance.periods.PM.peopleIn.length,
-        people.length,
-      ),
+      AM: getCapacityLevel(attendance.AM.peopleIn.length, people.length),
+      PM: getCapacityLevel(attendance.PM.peopleIn.length, people.length),
     };
   const label = props["aria-label"];
 
@@ -37,7 +32,7 @@ const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
       className="mx-auto w-full max-w-12 !gap-0 sm:max-w-18"
       aria-label={
         data && attendance && people.length > 0
-          ? `${label}, AM: ${attendance.periods.AM.peopleIn.length} of ${people.length} people in, PM: ${attendance.periods.PM.peopleIn.length} of ${people.length} people in`
+          ? `${label}, AM: ${attendance.AM.peopleIn.length} of ${people.length} people in, PM: ${attendance.PM.peopleIn.length} of ${people.length} people in`
           : label
       }
     >
@@ -60,7 +55,7 @@ const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
                     "text-muted-foreground"
               }
             >
-              {period} {attendance.periods[period].peopleIn.length}
+              {period} {attendance[period].peopleIn.length}
             </span>
           ))}
         </span>

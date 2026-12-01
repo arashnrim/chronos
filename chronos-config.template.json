@@ -5,6 +5,7 @@
   ],
   "eventTypes": [
     { "code": "AL", "label": "Annual Leave", "priority": 1 },
-    { "code": "MC", "label": "Medical Certificate" }
+    { "code": "MC", "label": "Medical Certificate" },
+    { "code": "EVENT", "label": "Event", "showSubject": true }
   ]
 }

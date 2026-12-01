@@ -1,4 +1,4 @@
-import { getAttendance } from "@utils/attendance";
+import { getAttendanceForDate } from "@utils/attendance";
 import { nextWeekday } from "@utils/dateTime";
 import type { Event } from "@utils/events";
 import { getCapacityLevel } from "@utils/ui";
@@ -18,6 +18,11 @@ const event = (overrides: Partial<Event> = {}): Event => ({
   ...overrides,
 });
 
+const reasonEvent = (overrides: Partial<Event> = {}) => {
+  const { type, subject } = event(overrides);
+  return { type, subject };
+};
+
 describe("next weekday", () => {
   it.each([
     [new Date(2026, 7, 1), new Date(2026, 7, 3)],
@@ -33,16 +38,20 @@ describe("next weekday", () => {
 
 describe("period attendance", () => {
   it("applies all-day absences to both periods until the exclusive end date", () => {
-    const activeDate = getAttendance(new Date(2026, 10, 27), people, [event()]);
-    expect(activeDate.periods.AM).toEqual({
+    const activeDate = getAttendanceForDate(new Date(2026, 10, 27), people, [
+      event(),
+    ]);
+    expect(activeDate.AM).toEqual({
       peopleIn: [people[1]],
-      peopleOut: [{ ...people[0], reasons: ["Annual Leave"] }],
+      peopleOut: [{ ...people[0], reason: reasonEvent() }],
     });
-    expect(activeDate.periods.PM).toEqual(activeDate.periods.AM);
+    expect(activeDate.PM).toEqual(activeDate.AM);
 
-    const endDate = getAttendance(new Date(2026, 10, 28), people, [event()]);
-    expect(endDate.periods.AM.peopleOut).toEqual([]);
-    expect(endDate.periods.PM.peopleOut).toEqual([]);
+    const endDate = getAttendanceForDate(new Date(2026, 10, 28), people, [
+      event(),
+    ]);
+    expect(endDate.AM.peopleOut).toEqual([]);
+    expect(endDate.PM.peopleOut).toEqual([]);
   });
 
   it("shows only the highest-priority reason without counting a person twice", () => {
@@ -50,15 +59,34 @@ describe("period attendance", () => {
       event(),
       event(),
       event({ type: { code: "OFF", label: "Off", priority: 5 } }),
-      event({ type: { code: "GD", label: "Guard Duty", priority: 10 } }),
+      event({
+        type: {
+          code: "GD",
+          label: "Guard Duty",
+          priority: 10,
+          showSubject: true,
+        },
+      }),
     ];
-    const attendance = getAttendance(new Date(2026, 10, 26), people, events);
-    expect(attendance.periods.AM.peopleOut).toEqual([
-      { ...people[0], reasons: ["Guard Duty"] },
-    ]);
-    expect(attendance.periods.PM.peopleOut).toEqual(
-      attendance.periods.AM.peopleOut,
+    const attendance = getAttendanceForDate(
+      new Date(2026, 10, 26),
+      people,
+      events,
     );
+    expect(attendance.AM.peopleOut).toEqual([
+      {
+        ...people[0],
+        reason: reasonEvent({
+          type: {
+            code: "GD",
+            label: "Guard Duty",
+            priority: 10,
+            showSubject: true,
+          },
+        }),
+      },
+    ]);
+    expect(attendance.PM.peopleOut).toEqual(attendance.AM.peopleOut);
   });
 
   it("treats a missing priority as zero and keeps the first reason on ties", () => {
@@ -67,13 +95,20 @@ describe("period attendance", () => {
       event({ type: { code: "OFF", label: "Off", priority: 0 } }),
       event({ type: { code: "GD", label: "Guard Duty", priority: -1 } }),
     ];
-    const attendance = getAttendance(new Date(2026, 10, 26), people, events);
-    expect(attendance.periods.AM.peopleOut).toEqual([
-      { ...people[0], reasons: ["Annual Leave"] },
-    ]);
-    expect(attendance.periods.PM.peopleOut).toEqual(
-      attendance.periods.AM.peopleOut,
+    const attendance = getAttendanceForDate(
+      new Date(2026, 10, 26),
+      people,
+      events,
     );
+    expect(attendance.AM.peopleOut).toEqual([
+      {
+        ...people[0],
+        reason: reasonEvent({
+          type: { code: "AL", label: "Annual Leave" },
+        }),
+      },
+    ]);
+    expect(attendance.PM.peopleOut).toEqual(attendance.AM.peopleOut);
   });
 
   it("handles timed events ending at midnight and missing event types", () => {
@@ -82,17 +117,21 @@ describe("period attendance", () => {
       endDate: "2026-11-26T00:00:00",
       type: null,
     });
-    const eventDateAttendance = getAttendance(new Date(2026, 10, 25), people, [
-      timed,
-    ]);
-    expect(eventDateAttendance.periods.PM.peopleOut[0].reasons).toEqual([
-      "Reason unavailable",
-    ]);
-    const nextDateAttendance = getAttendance(new Date(2026, 10, 26), people, [
-      timed,
-    ]);
-    expect(nextDateAttendance.periods.AM.peopleOut).toEqual([]);
-    expect(nextDateAttendance.periods.PM.peopleOut).toEqual([]);
+    const eventDateAttendance = getAttendanceForDate(
+      new Date(2026, 10, 25),
+      people,
+      [timed],
+    );
+    expect(eventDateAttendance.PM.peopleOut[0].reason).toEqual(
+      reasonEvent({ type: null }),
+    );
+    const nextDateAttendance = getAttendanceForDate(
+      new Date(2026, 10, 26),
+      people,
+      [timed],
+    );
+    expect(nextDateAttendance.AM.peopleOut).toEqual([]);
+    expect(nextDateAttendance.PM.peopleOut).toEqual([]);
   });
 
   it("assigns timed events to each period their duration overlaps", () => {
@@ -101,27 +140,27 @@ describe("period attendance", () => {
       endDate: "2026-11-27T10:00:00+08:00",
     });
 
-    const afternoon = getAttendance(
+    const afternoon = getAttendanceForDate(
       new Date(2026, 10, 26),
       people,
       [timed],
       "Asia/Singapore",
     );
-    const morning = getAttendance(
+    const morning = getAttendanceForDate(
       new Date(2026, 10, 27),
       people,
       [timed],
       "Asia/Singapore",
     );
 
-    expect(afternoon.periods.AM.peopleOut).toHaveLength(0);
-    expect(afternoon.periods.PM.peopleOut).toEqual([
-      { ...people[0], reasons: ["Annual Leave"] },
+    expect(afternoon.AM.peopleOut).toHaveLength(0);
+    expect(afternoon.PM.peopleOut).toEqual([
+      { ...people[0], reason: reasonEvent() },
     ]);
-    expect(morning.periods.AM.peopleOut).toEqual([
-      { ...people[0], reasons: ["Annual Leave"] },
+    expect(morning.AM.peopleOut).toEqual([
+      { ...people[0], reason: reasonEvent() },
     ]);
-    expect(morning.periods.PM.peopleOut).toHaveLength(0);
+    expect(morning.PM.peopleOut).toHaveLength(0);
   });
 
   it("treats noon as the exclusive end of AM and inclusive start of PM", () => {
@@ -134,23 +173,23 @@ describe("period attendance", () => {
       endDate: "2026-11-26T12:30:00+08:00",
     });
 
-    const beforeNoonAttendance = getAttendance(
+    const beforeNoonAttendance = getAttendanceForDate(
       new Date(2026, 10, 26),
       people,
       [beforeNoon],
       "Asia/Singapore",
     );
-    const atNoonAttendance = getAttendance(
+    const atNoonAttendance = getAttendanceForDate(
       new Date(2026, 10, 26),
       people,
       [atNoon],
       "Asia/Singapore",
     );
 
-    expect(beforeNoonAttendance.periods.AM.peopleOut).toHaveLength(1);
-    expect(beforeNoonAttendance.periods.PM.peopleOut).toHaveLength(0);
-    expect(atNoonAttendance.periods.AM.peopleOut).toHaveLength(0);
-    expect(atNoonAttendance.periods.PM.peopleOut).toHaveLength(1);
+    expect(beforeNoonAttendance.AM.peopleOut).toHaveLength(1);
+    expect(beforeNoonAttendance.PM.peopleOut).toHaveLength(0);
+    expect(atNoonAttendance.AM.peopleOut).toHaveLength(0);
+    expect(atNoonAttendance.PM.peopleOut).toHaveLength(1);
   });
 
   it("uses the calendar timezone to determine daily period boundaries", () => {
@@ -159,15 +198,15 @@ describe("period attendance", () => {
       endDate: "2026-11-26T03:30:00Z",
     });
 
-    const attendance = getAttendance(
+    const attendance = getAttendanceForDate(
       new Date(2026, 10, 26),
       people,
       [timed],
       "Asia/Singapore",
     );
 
-    expect(attendance.periods.AM.peopleOut).toHaveLength(1);
-    expect(attendance.periods.PM.peopleOut).toHaveLength(0);
+    expect(attendance.AM.peopleOut).toHaveLength(1);
+    expect(attendance.PM.peopleOut).toHaveLength(0);
   });
 
   it("uses timed intervals rather than AM/PM title suffixes", () => {
@@ -177,39 +216,39 @@ describe("period attendance", () => {
       absencePeriod: "AM",
     });
 
-    const attendance = getAttendance(
+    const attendance = getAttendanceForDate(
       new Date(2026, 10, 26),
       people,
       [timed],
       "Asia/Singapore",
     );
 
-    expect(attendance.periods.AM.peopleOut).toHaveLength(0);
-    expect(attendance.periods.PM.peopleOut).toHaveLength(1);
+    expect(attendance.AM.peopleOut).toHaveLength(0);
+    expect(attendance.PM.peopleOut).toHaveLength(1);
   });
 
   it("marks an AM absence as partial and keeps the person in for PM", () => {
-    const attendance = getAttendance(new Date(2026, 10, 27), people, [
+    const attendance = getAttendanceForDate(new Date(2026, 10, 27), people, [
       event({ absencePeriod: "AM" }),
     ]);
-    expect(attendance.periods.AM.peopleOut).toEqual([
-      { ...people[0], reasons: ["Annual Leave"] },
+    expect(attendance.AM.peopleOut).toEqual([
+      { ...people[0], reason: reasonEvent() },
     ]);
-    expect(attendance.periods.PM.peopleIn).toContainEqual(people[0]);
+    expect(attendance.PM.peopleIn).toContainEqual(people[0]);
   });
 
   it("marks a PM absence as partial and keeps the person in for AM", () => {
-    const attendance = getAttendance(new Date(2026, 10, 27), people, [
+    const attendance = getAttendanceForDate(new Date(2026, 10, 27), people, [
       event({ absencePeriod: "PM" }),
     ]);
-    expect(attendance.periods.AM.peopleIn).toContainEqual(people[0]);
-    expect(attendance.periods.PM.peopleOut).toEqual([
-      { ...people[0], reasons: ["Annual Leave"] },
+    expect(attendance.AM.peopleIn).toContainEqual(people[0]);
+    expect(attendance.PM.peopleOut).toEqual([
+      { ...people[0], reason: reasonEvent() },
     ]);
   });
 
   it("resolves overlapping reasons independently for each period", () => {
-    const attendance = getAttendance(new Date(2026, 10, 27), people, [
+    const attendance = getAttendanceForDate(new Date(2026, 10, 27), people, [
       event({ absencePeriod: "AM" }),
       event({
         absencePeriod: "AM",
@@ -220,27 +259,37 @@ describe("period attendance", () => {
         type: { code: "OFF", label: "Off", priority: 5 },
       }),
     ]);
-    expect(attendance.periods.AM.peopleOut).toEqual([
-      { ...people[0], reasons: ["Guard Duty"] },
+    expect(attendance.AM.peopleOut).toEqual([
+      {
+        ...people[0],
+        reason: reasonEvent({
+          type: { code: "GD", label: "Guard Duty", priority: 10 },
+        }),
+      },
     ]);
-    expect(attendance.periods.PM.peopleOut).toEqual([
-      { ...people[0], reasons: ["Off"] },
+    expect(attendance.PM.peopleOut).toEqual([
+      {
+        ...people[0],
+        reason: reasonEvent({
+          type: { code: "OFF", label: "Off", priority: 5 },
+        }),
+      },
     ]);
   });
 
   it("treats absences in both periods as a full-day absence", () => {
-    const attendance = getAttendance(new Date(2026, 10, 27), people, [
+    const attendance = getAttendanceForDate(new Date(2026, 10, 27), people, [
       event({ absencePeriod: "AM" }),
       event({ absencePeriod: "PM" }),
     ]);
-    expect(attendance.periods.AM.peopleOut).toEqual([
-      { ...people[0], reasons: ["Annual Leave"] },
+    expect(attendance.AM.peopleOut).toEqual([
+      { ...people[0], reason: reasonEvent() },
     ]);
-    expect(attendance.periods.PM.peopleOut).toEqual([
-      { ...people[0], reasons: ["Annual Leave"] },
+    expect(attendance.PM.peopleOut).toEqual([
+      { ...people[0], reason: reasonEvent() },
     ]);
-    expect(attendance.periods.AM.peopleIn).toEqual([people[1]]);
-    expect(attendance.periods.PM.peopleIn).toEqual([people[1]]);
+    expect(attendance.AM.peopleIn).toEqual([people[1]]);
+    expect(attendance.PM.peopleIn).toEqual([people[1]]);
   });
 });
 

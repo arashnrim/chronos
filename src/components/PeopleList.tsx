@@ -115,9 +115,12 @@ export const PeopleList = ({
                     ))}
                   </div>
                 </div>
-                {variant === "out" && person.reasons && (
+                {variant === "out" && person.reason && (
                   <p className="break-words text-xs text-muted-foreground">
-                    {person.reasons.join(", ")}
+                    {person.reason.type?.label ?? "Reason unavailable"}
+                    {person.reason.type?.showSubject &&
+                      person.reason.subject &&
+                      ` (${person.reason.subject})`}
                   </p>
                 )}
               </div>

@@ -75,14 +75,15 @@ To run this project, you'll need any Node.js package manager with a Node.js runt
      ],
      "eventTypes": [
        { "code": "AL", "label": "Annual Leave", "priority": 1 },
-       { "code": "MC", "label": "Medical Certificate" }
+       { "code": "MC", "label": "Medical Certificate" },
+       { "code": "EVENT", "label": "Event", "showSubject": true }
      ]
    }
    ```
 
    A person must have a `name` and `color`. `groups` is an optional list that specifies additional groups that the people list can later be filtered with.
 
-   Event types must include a `code`, which must match `<TYPE>` in the event name, and `label`. They may also include a numeric `priority` (defaults to `0`). If a person has overlapping events, Chronos displays only the reason with the highest priority.
+   Event types must include a `code`, which must match `<TYPE>` in the event name, and `label`. They may also include a numeric `priority` (defaults to `0`); if a person has overlapping events, Chronos displays only the reason with the highest priority. `showSubject` can be specified to indicate that the name of the event should be shown, particularly helpful if disambiguation is needed.
 
 2. Create a copy of `.env.template` as `.env`, then populate the values as such:
    - `API_SECRET` is the password for the user to enter to authenticate and use the platform.
