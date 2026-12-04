@@ -1,7 +1,12 @@
 export const prerender = false;
 
 import { chronosConfig } from "@utils/config";
-import { getCalendarPeriodBounds } from "@utils/dateTime";
+import {
+  getCalendarPeriodBounds,
+  getFirstDateOfMonth,
+  isCalendarMonthInPast,
+  parseCalendarDate,
+} from "@utils/dateTime";
 import { normalizeEvents } from "@utils/events";
 import type { APIRoute } from "astro";
 import {
@@ -63,6 +68,19 @@ export const GET = (async ({ request }) => {
   }
 
   if (period && periodValue !== null) {
+    const requestedDate =
+      period === "date"
+        ? parseCalendarDate(periodValue)
+        : getFirstDateOfMonth(periodValue);
+    if (!requestedDate) {
+      return badRequest(
+        `Invalid ${period}; expected ${period === "date" ? "YYYY-MM-DD" : "YYYY-MM"}`,
+      );
+    }
+    if (isCalendarMonthInPast(requestedDate, timeZone)) {
+      return badRequest(`The requested ${period} cannot be in the past`);
+    }
+
     bounds = getCalendarPeriodBounds(periodValue, period, timeZone);
     if (!bounds) {
       return badRequest(

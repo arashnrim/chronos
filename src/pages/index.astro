@@ -1,6 +1,7 @@
 ---
 import AttendanceView from "@components/AttendanceView";
 import ThemeToggle from "@components/ThemeToggle.astro";
+import { Toaster } from "@components/ui/Toast";
 import BaseLayout from "@layouts/BaseLayout.astro";
 ---
 
@@ -11,5 +12,6 @@ import BaseLayout from "@layouts/BaseLayout.astro";
       <ThemeToggle />
     </header>
     <AttendanceView client:only="react" />
+    <Toaster client:only="react" />
   </main>
 </BaseLayout>

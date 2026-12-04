@@ -15,27 +15,23 @@ export type LoadState =
   | { status: "error" }
   | { status: "ready"; data: CalendarData };
 
-const monthParameter = (date: Date, offset: number) => {
-  const month = new Date(date.getFullYear(), date.getMonth() + offset, 1);
-  return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+const getMonthKey = (date: Date) => {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 };
 
 export const useAttendanceData = (month: Date) => {
   const [authAttempt, setAuthAttempt] = useState(1);
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  const monthKey = monthParameter(month, 0);
+  const monthKey = getMonthKey(month);
 
   useEffect(() => {
     const controller = new AbortController();
-    setState({ status: "loading" });
+    setState((current) =>
+      current.status === "loading" ? current : { status: "loading" },
+    );
 
     const load = async () => {
-      const urls = [
-        "/api/people",
-        ...[-1, 0, 1].map(
-          (offset) => `/api/events?month=${monthParameter(month, offset)}`,
-        ),
-      ];
+      const urls = ["/api/people", `/api/events?month=${monthKey}`];
       const responses = await Promise.all(
         urls.map((url) =>
           fetch(url, {

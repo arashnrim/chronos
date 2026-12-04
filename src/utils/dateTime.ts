@@ -137,3 +137,80 @@ export const nextWeekday = (date: Date): Date => {
   if (weekday.getDay() === 0) weekday.setDate(weekday.getDate() + 1);
   return weekday;
 };
+
+export const parseCalendarDate = (value: string): Date | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(0, 0, 0, 0);
+
+  if (
+    year < 1 ||
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+};
+
+export const getFirstDateOfMonth = (month: string): Date | null => {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const monthNumber = Number(match[2]);
+  if (year < 1 || monthNumber < 1 || monthNumber > 12) {
+    return null;
+  }
+
+  const firstDate = new Date(0);
+  firstDate.setFullYear(year, monthNumber - 1, 1);
+  firstDate.setHours(0, 0, 0, 0);
+  return firstDate;
+};
+
+export const getCalendarDateFromParams = (
+  dateParam: string | null,
+  monthParam: string | null,
+): Date | null => {
+  if (dateParam !== null) {
+    const date = parseCalendarDate(dateParam);
+    return date && !isCalendarMonthInPast(date) ? date : null;
+  }
+
+  if (monthParam !== null) {
+    const month = getFirstDateOfMonth(monthParam);
+    return month && !isCalendarMonthInPast(month) ? month : null;
+  }
+
+  return null;
+};
+
+export const isCalendarMonthInPast = (
+  date: Date,
+  timeZone?: string,
+  now = new Date(),
+): boolean => {
+  if (Number.isNaN(date.getTime())) return true;
+
+  const currentParts = timeZone
+    ? Object.fromEntries(
+        createTimeZoneFormatter(timeZone)
+          .formatToParts(now)
+          .map(({ type, value }) => [type, value]),
+      )
+    : null;
+  const currentYear = Number(currentParts?.year ?? now.getFullYear());
+  const currentMonth = Number(currentParts?.month ?? now.getMonth() + 1) - 1;
+  const dateMonth = date.getFullYear() * 12 + date.getMonth();
+  const todayMonth = currentYear * 12 + currentMonth;
+  return dateMonth < todayMonth;
+};

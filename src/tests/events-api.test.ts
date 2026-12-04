@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { calendarGet, eventsList } = vi.hoisted(() => ({
   calendarGet: vi.fn(),
@@ -25,15 +25,21 @@ import { GET } from "../pages/api/events";
 
 describe("events API", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-04T12:00:00.000Z"));
     calendarGet.mockReset().mockResolvedValue({
       data: { timeZone: "Asia/Singapore" },
     });
     eventsList.mockReset().mockResolvedValue({ data: { items: [] } });
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("requests event date-times in the calendar timezone", async () => {
     const response = await GET({
-      request: new Request("http://localhost/api/events?month=2026-11"),
+      request: new Request("http://localhost/api/events?month=2026-12"),
     } as Parameters<typeof GET>[0]);
 
     expect(eventsList).toHaveBeenCalledWith({
@@ -41,12 +47,38 @@ describe("events API", () => {
       singleEvents: true,
       orderBy: "startTime",
       timeZone: "Asia/Singapore",
-      timeMin: "2026-10-31T16:00:00.000Z",
-      timeMax: "2026-11-30T16:00:00.000Z",
+      timeMin: "2026-11-30T16:00:00.000Z",
+      timeMax: "2026-12-31T16:00:00.000Z",
     });
     await expect(response.json()).resolves.toMatchObject({
       events: [],
       timeZone: "Asia/Singapore",
     });
+  });
+
+  it.each(["date=2026-11-30", "month=2026-11"])(
+    "rejects a past calendar period: %s",
+    async (query) => {
+      const response = await GET({
+        request: new Request(`http://localhost/api/events?${query}`),
+      } as Parameters<typeof GET>[0]);
+
+      expect(response.status).toBe(400);
+      expect(eventsList).not.toHaveBeenCalled();
+    },
+  );
+
+  it("allows an elapsed date in the current month", async () => {
+    const response = await GET({
+      request: new Request("http://localhost/api/events?date=2026-12-03"),
+    } as Parameters<typeof GET>[0]);
+
+    expect(response.status).toBe(200);
+    expect(eventsList).toHaveBeenCalledWith(
+      expect.objectContaining({
+        timeMin: "2026-12-02T16:00:00.000Z",
+        timeMax: "2026-12-03T16:00:00.000Z",
+      }),
+    );
   });
 });

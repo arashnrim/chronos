@@ -1,8 +1,13 @@
 import { getAttendanceForDate } from "@utils/attendance";
-import { nextWeekday } from "@utils/dateTime";
+import {
+  getCalendarDateFromParams,
+  isCalendarMonthInPast,
+  nextWeekday,
+  parseCalendarDate,
+} from "@utils/dateTime";
 import type { Event } from "@utils/events";
 import { getCapacityLevel } from "@utils/ui";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const people = [
   { name: "Alex", color: "#123456", groups: [] },
@@ -14,7 +19,12 @@ const event = (overrides: Partial<Event> = {}): Event => ({
   endDate: "2026-11-28",
   subject: "Alex",
   people: [people[0]],
-  type: { code: "AL", label: "Annual Leave", priority: 1 },
+  type: {
+    code: "AL",
+    label: "Annual Leave",
+    priority: 1,
+    showSubject: false,
+  },
   ...overrides,
 });
 
@@ -33,6 +43,50 @@ describe("next weekday", () => {
     const original = date.getTime();
     expect(nextWeekday(date)).toEqual(expected);
     expect(date.getTime()).toBe(original);
+  });
+});
+
+describe("calendar date parameters", () => {
+  it("parses valid calendar dates and rejects invalid values", () => {
+    expect(parseCalendarDate("2026-11-26")).toEqual(new Date(2026, 10, 26));
+    expect(parseCalendarDate("asdasd")).toBeNull();
+    expect(parseCalendarDate("2026-02-30")).toBeNull();
+  });
+
+  it("accepts current-month values and rejects invalid or past values", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 25, 12));
+    try {
+      expect(getCalendarDateFromParams("2026-11-26", null)).toEqual(
+        new Date(2026, 10, 26),
+      );
+      expect(getCalendarDateFromParams("2026-11-24", null)).toEqual(
+        new Date(2026, 10, 24),
+      );
+      expect(getCalendarDateFromParams(null, "2026-11")).toEqual(
+        new Date(2026, 10, 1),
+      );
+      expect(getCalendarDateFromParams("2026-10-31", null)).toBeNull();
+      expect(getCalendarDateFromParams(null, "2026-10")).toBeNull();
+      expect(getCalendarDateFromParams("asdasd", null)).toBeNull();
+      expect(getCalendarDateFromParams(null, "2026-13")).toBeNull();
+      expect(getCalendarDateFromParams("asdasd", "2026-11")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rejects previous months but accepts elapsed dates in the current month", () => {
+    const now = new Date("2026-12-04T12:00:00.000Z");
+    expect(
+      isCalendarMonthInPast(new Date(2026, 11, 3), "Asia/Singapore", now),
+    ).toBe(false);
+    expect(
+      isCalendarMonthInPast(new Date(2026, 11, 1), "Asia/Singapore", now),
+    ).toBe(false);
+    expect(
+      isCalendarMonthInPast(new Date(2026, 10, 30), "Asia/Singapore", now),
+    ).toBe(true);
   });
 });
 
@@ -64,7 +118,14 @@ describe("period attendance", () => {
     const events = [
       event(),
       event(),
-      event({ type: { code: "OFF", label: "Off", priority: 5 } }),
+      event({
+        type: {
+          code: "OFF",
+          label: "Off",
+          priority: 5,
+          showSubject: false,
+        },
+      }),
       event({
         type: {
           code: "GD",
@@ -98,9 +159,30 @@ describe("period attendance", () => {
 
   it("treats a missing priority as zero and keeps the first reason on ties", () => {
     const events = [
-      event({ type: { code: "AL", label: "Annual Leave" } }),
-      event({ type: { code: "OFF", label: "Off", priority: 0 } }),
-      event({ type: { code: "GD", label: "Guard Duty", priority: -1 } }),
+      event({
+        type: {
+          code: "AL",
+          label: "Annual Leave",
+          priority: 0,
+          showSubject: false,
+        },
+      }),
+      event({
+        type: {
+          code: "OFF",
+          label: "Off",
+          priority: 0,
+          showSubject: false,
+        },
+      }),
+      event({
+        type: {
+          code: "GD",
+          label: "Guard Duty",
+          priority: -1,
+          showSubject: false,
+        },
+      }),
     ];
     const attendance = getAttendanceForDate(
       new Date(2026, 10, 26),
@@ -112,7 +194,12 @@ describe("period attendance", () => {
       {
         ...people[0],
         reason: reasonEvent({
-          type: { code: "AL", label: "Annual Leave" },
+          type: {
+            code: "AL",
+            label: "Annual Leave",
+            priority: 0,
+            showSubject: false,
+          },
         }),
       },
     ]);
@@ -271,11 +358,21 @@ describe("period attendance", () => {
         event({ absencePeriod: "AM" }),
         event({
           absencePeriod: "AM",
-          type: { code: "GD", label: "Guard Duty", priority: 10 },
+          type: {
+            code: "GD",
+            label: "Guard Duty",
+            priority: 10,
+            showSubject: false,
+          },
         }),
         event({
           absencePeriod: "PM",
-          type: { code: "OFF", label: "Off", priority: 5 },
+          type: {
+            code: "OFF",
+            label: "Off",
+            priority: 5,
+            showSubject: false,
+          },
         }),
       ],
       "Asia/Singapore",
@@ -284,7 +381,12 @@ describe("period attendance", () => {
       {
         ...people[0],
         reason: reasonEvent({
-          type: { code: "GD", label: "Guard Duty", priority: 10 },
+          type: {
+            code: "GD",
+            label: "Guard Duty",
+            priority: 10,
+            showSubject: false,
+          },
         }),
       },
     ]);
@@ -292,7 +394,12 @@ describe("period attendance", () => {
       {
         ...people[0],
         reason: reasonEvent({
-          type: { code: "OFF", label: "Off", priority: 5 },
+          type: {
+            code: "OFF",
+            label: "Off",
+            priority: 5,
+            showSubject: false,
+          },
         }),
       },
     ]);
