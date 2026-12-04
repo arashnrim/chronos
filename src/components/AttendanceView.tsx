@@ -5,14 +5,16 @@ import { toast } from "@components/ui/Toast";
 import AttendanceContext from "@contexts/AttendanceContext";
 import { useAttendanceData } from "@hooks/useAttendanceData";
 import {
-  getCalendarDateFromParams,
+  getDateFromParams,
   getFirstDateOfMonth,
   isCalendarMonthInPast,
-  nextWeekday,
-  parseCalendarDate,
+  getNextWeekday,
+  parseFullDate,
+  formatDate,
 } from "@utils/dateTime";
 import type { ActiveTab } from "@utils/ui";
 import { useEffect, useState } from "react";
+import type { DateInput } from "../types/data";
 
 const AttendanceView = () => {
   const params = new URLSearchParams(window.location.search);
@@ -21,8 +23,8 @@ const AttendanceView = () => {
 
   const [selected, setSelected] = useState(() => {
     return (
-      getCalendarDateFromParams(params.get("date"), params.get("month")) ??
-      nextWeekday(new Date())
+      getDateFromParams(params.get("date"), params.get("month")) ??
+      getNextWeekday(new Date())
     );
   });
   const [month, setMonth] = useState(() => new Date(selected));
@@ -36,17 +38,14 @@ const AttendanceView = () => {
     window.history.replaceState(window.history.state, "", url);
   };
 
-  const formatDateParam = (date: Date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
   useEffect(() => {
     const requestedDate =
       dateParam !== null
-        ? parseCalendarDate(dateParam)
+        ? parseFullDate(dateParam)
         : monthParam !== null
           ? getFirstDateOfMonth(monthParam)
           : null;
-    const invalidParam =
+    const invalidParam: boolean | DateInput =
       dateParam !== null
         ? requestedDate === null && "date"
         : monthParam !== null && requestedDate === null && "month";
@@ -60,7 +59,7 @@ const AttendanceView = () => {
       return;
     }
     if (requestedDate && isCalendarMonthInPast(requestedDate)) {
-      const period = dateParam !== null ? "date" : "month";
+      const period: DateInput = dateParam !== null ? "date" : "month";
       toast.add({
         title: "Err something's not right",
         description: `The ${period} you gave in the URL is in a previous month; showing you today or the next weekday instead.`,
@@ -93,7 +92,7 @@ const AttendanceView = () => {
         selected={selected}
         onSelect={(selected: Date) => {
           if (dateParam !== null) {
-            updateSearchParam("date", formatDateParam(selected));
+            updateSearchParam("date", formatDate(selected, "date"));
           }
           setSelected(selected);
         }}
@@ -107,7 +106,7 @@ const AttendanceView = () => {
           }
           setMonth(nextMonth);
           setSelected(
-            nextWeekday(
+            getNextWeekday(
               new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 1),
             ),
           );

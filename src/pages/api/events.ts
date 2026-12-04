@@ -1,11 +1,12 @@
 export const prerender = false;
 
+import { dateInputs, type DateInput } from "@app-types/data";
 import { chronosConfig } from "@utils/config";
 import {
   getCalendarPeriodBounds,
   getFirstDateOfMonth,
   isCalendarMonthInPast,
-  parseCalendarDate,
+  parseFullDate,
 } from "@utils/dateTime";
 import { normalizeEvents } from "@utils/events";
 import type { APIRoute } from "astro";
@@ -24,9 +25,9 @@ const badRequest = (error: string) =>
 
 export const GET = (async ({ request }) => {
   const searchParams = new URL(request.url).searchParams;
-  const allowedParams = new Set(["date", "month"]);
+  const allowedParams: readonly string[] = dateInputs;
   const unsupportedParam = [...searchParams.keys()].find(
-    (name) => !allowedParams.has(name),
+    (name) => !allowedParams.includes(name),
   );
   if (unsupportedParam) {
     return badRequest(`Unsupported query parameter: ${unsupportedParam}`);
@@ -41,7 +42,8 @@ export const GET = (async ({ request }) => {
     return badRequest("date and month cannot be used together");
   }
 
-  const period = dates.length > 0 ? "date" : months.length > 0 ? "month" : null;
+  const period: DateInput | null =
+    dates.length > 0 ? "date" : months.length > 0 ? "month" : null;
   const periodValue =
     period === "date" ? dates[0] : period === "month" ? months[0] : null;
 
@@ -70,7 +72,7 @@ export const GET = (async ({ request }) => {
   if (period && periodValue !== null) {
     const requestedDate =
       period === "date"
-        ? parseCalendarDate(periodValue)
+        ? parseFullDate(periodValue)
         : getFirstDateOfMonth(periodValue);
     if (!requestedDate) {
       return badRequest(

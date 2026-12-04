@@ -1,7 +1,7 @@
 import type { Person } from "@app-types/config";
-import { type Period, periods } from "@app-types/data";
-import { convertCalendarDateTimeToUTC } from "@utils/dateTime";
-import type { Event } from "@utils/events";
+import type { Event, Period } from "@app-types/data";
+import { periods } from "@app-types/data";
+import { convertDateTimeToUTC } from "@utils/dateTime";
 
 export type AbsenceReason = Pick<Event, "type" | "subject">;
 export type PersonAttendance = Person & { reason?: AbsenceReason };
@@ -18,7 +18,7 @@ const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/;
 const dateTimeZonePattern = /(?:Z|[+-]\d{2}:\d{2})$/i;
 
 const zonedDateTimeToDate = (value: string, timeZone: string): Date | null => {
-  const utcValue = convertCalendarDateTimeToUTC(value, timeZone);
+  const utcValue = convertDateTimeToUTC(value, timeZone);
   return utcValue ? new Date(utcValue) : null;
 };
 

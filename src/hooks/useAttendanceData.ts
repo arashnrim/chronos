@@ -1,19 +1,5 @@
-import type { Group, Person } from "@app-types/config";
-import type { Event } from "@utils/events";
+import type { LoadState } from "@app-types/data";
 import { useCallback, useEffect, useState } from "react";
-
-export type CalendarData = {
-  people: Person[];
-  groups: Group[];
-  events: Event[];
-  timeZone: string;
-};
-
-export type LoadState =
-  | { status: "loading" }
-  | { status: "unauthorized"; attempt: number }
-  | { status: "error" }
-  | { status: "ready"; data: CalendarData };
 
 const getMonthKey = (date: Date) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;

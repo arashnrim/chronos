@@ -1,26 +1,5 @@
-import type { ChronosConfig, EventType, Person } from "@app-types/config";
-import type { Period } from "@app-types/data";
-
-type CalendarEventLike = {
-  summary?: string | null;
-  description?: string | null;
-  start?: CalendarEventDateTime | null;
-  end?: CalendarEventDateTime | null;
-};
-
-type CalendarEventDateTime = {
-  date?: string | null;
-  dateTime?: string | null;
-};
-
-export type Event = {
-  startDate: string | null;
-  endDate: string | null;
-  absencePeriod?: Period;
-  subject: string | null;
-  people: Person[];
-  type: EventType | null;
-};
+import type { ChronosConfig, EventType } from "@app-types/config";
+import type { CalendarEventLike, Event } from "@app-types/data";
 
 const titlePattern = /^\(([A-Z][A-Z0-9]*)(?:-(AM|PM))?\)\s+(.+?)\s*$/i;
 const escapeRegExp = (value: string) =>
@@ -71,7 +50,7 @@ export const normalizeEvent = (
   }
 
   const typeCode = match[1].toUpperCase();
-  const halfDayPeriod = match[2]?.toUpperCase() as Period;
+  const halfDayPeriod = match[2]?.toUpperCase();
   const configuredType: EventType | undefined = config.eventTypes.find(
     (eventType) => eventType.code.toUpperCase() === typeCode,
   );

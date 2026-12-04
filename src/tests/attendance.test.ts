@@ -1,9 +1,9 @@
 import { getAttendanceForDate } from "@utils/attendance";
 import {
-  getCalendarDateFromParams,
+  getDateFromParams,
   isCalendarMonthInPast,
-  nextWeekday,
-  parseCalendarDate,
+  getNextWeekday,
+  parseFullDate,
 } from "@utils/dateTime";
 import type { Event } from "@utils/events";
 import { getCapacityLevel } from "@utils/ui";
@@ -41,36 +41,34 @@ describe("next weekday", () => {
     [new Date(2026, 10, 26), new Date(2026, 10, 26)],
   ])("finds the next weekday from %s", (date, expected) => {
     const original = date.getTime();
-    expect(nextWeekday(date)).toEqual(expected);
+    expect(getNextWeekday(date)).toEqual(expected);
     expect(date.getTime()).toBe(original);
   });
 });
 
 describe("calendar date parameters", () => {
   it("parses valid calendar dates and rejects invalid values", () => {
-    expect(parseCalendarDate("2026-11-26")).toEqual(new Date(2026, 10, 26));
-    expect(parseCalendarDate("asdasd")).toBeNull();
-    expect(parseCalendarDate("2026-02-30")).toBeNull();
+    expect(parseFullDate("2026-11-26")).toEqual(new Date(2026, 10, 26));
+    expect(parseFullDate("asdasd")).toBeNull();
+    expect(parseFullDate("2026-02-30")).toBeNull();
   });
 
   it("accepts current-month values and rejects invalid or past values", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 25, 12));
     try {
-      expect(getCalendarDateFromParams("2026-11-26", null)).toEqual(
+      expect(getDateFromParams("2026-11-26", null)).toEqual(
         new Date(2026, 10, 26),
       );
-      expect(getCalendarDateFromParams("2026-11-24", null)).toEqual(
+      expect(getDateFromParams("2026-11-24", null)).toEqual(
         new Date(2026, 10, 24),
       );
-      expect(getCalendarDateFromParams(null, "2026-11")).toEqual(
-        new Date(2026, 10, 1),
-      );
-      expect(getCalendarDateFromParams("2026-10-31", null)).toBeNull();
-      expect(getCalendarDateFromParams(null, "2026-10")).toBeNull();
-      expect(getCalendarDateFromParams("asdasd", null)).toBeNull();
-      expect(getCalendarDateFromParams(null, "2026-13")).toBeNull();
-      expect(getCalendarDateFromParams("asdasd", "2026-11")).toBeNull();
+      expect(getDateFromParams(null, "2026-11")).toEqual(new Date(2026, 10, 1));
+      expect(getDateFromParams("2026-10-31", null)).toBeNull();
+      expect(getDateFromParams(null, "2026-10")).toBeNull();
+      expect(getDateFromParams("asdasd", null)).toBeNull();
+      expect(getDateFromParams(null, "2026-13")).toBeNull();
+      expect(getDateFromParams("asdasd", "2026-11")).toBeNull();
     } finally {
       vi.useRealTimers();
     }

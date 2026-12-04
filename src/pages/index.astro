@@ -8,7 +8,9 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 <BaseLayout>
   <main class="mx-auto w-full max-w-[960px] px-4 py-10 sm:px-6 sm:py-16">
     <header class="mb-6 flex items-center justify-between gap-4">
-      <h1 class="text-3xl font-bold">Chronos</h1>
+      <h1 class="text-3xl font-bold">
+        <a href="/">Chronos</a>
+      </h1>
       <ThemeToggle />
     </header>
     <AttendanceView client:only="react" />

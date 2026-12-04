@@ -1,5 +1,5 @@
+import type { CalendarData, LoadState } from "@app-types/data";
 import type { ActiveTab } from "@utils/ui";
-import type { CalendarData, LoadState } from "@hooks/useAttendanceData";
 import {
   createContext,
   useContext,

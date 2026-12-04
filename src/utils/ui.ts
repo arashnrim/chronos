@@ -56,3 +56,6 @@ export const getCapacityLevelColor: GetCapacityLevelColorInput = (
     return null;
   }
 };
+
+export const getPeopleLabel = (count: number) =>
+  count === 1 ? "person" : "people";

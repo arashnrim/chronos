@@ -1,3 +1,5 @@
+import type { DateInput } from "../types/data";
+
 export const toISODateTime = (value: string | undefined): string | null => {
   if (!value) return null;
   const date = new Date(value);
@@ -53,7 +55,7 @@ const convertLocalDateTimeToUTC = (
   return new Date(timestamp);
 };
 
-export const convertCalendarDateTimeToUTC = (
+export const convertDateTimeToUTC = (
   dateTime: string,
   timeZone: string,
 ): string | null => {
@@ -94,7 +96,7 @@ export const convertCalendarDateTimeToUTC = (
 
 export const getCalendarPeriodBounds = (
   value: string,
-  period: "date" | "month",
+  period: DateInput,
   timeZone: string,
 ): { timeMin: string; timeMax: string } | null => {
   const pattern =
@@ -131,14 +133,14 @@ export const getCalendarPeriodBounds = (
   };
 };
 
-export const nextWeekday = (date: Date): Date => {
+export const getNextWeekday = (date: Date): Date => {
   const weekday = new Date(date);
   if (weekday.getDay() === 6) weekday.setDate(weekday.getDate() + 2);
   if (weekday.getDay() === 0) weekday.setDate(weekday.getDate() + 1);
   return weekday;
 };
 
-export const parseCalendarDate = (value: string): Date | null => {
+export const parseFullDate = (value: string): Date | null => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return null;
 
@@ -177,12 +179,12 @@ export const getFirstDateOfMonth = (month: string): Date | null => {
   return firstDate;
 };
 
-export const getCalendarDateFromParams = (
+export const getDateFromParams = (
   dateParam: string | null,
   monthParam: string | null,
 ): Date | null => {
   if (dateParam !== null) {
-    const date = parseCalendarDate(dateParam);
+    const date = parseFullDate(dateParam);
     return date && !isCalendarMonthInPast(date) ? date : null;
   }
 
@@ -213,4 +215,12 @@ export const isCalendarMonthInPast = (
   const dateMonth = date.getFullYear() * 12 + date.getMonth();
   const todayMonth = currentYear * 12 + currentMonth;
   return dateMonth < todayMonth;
+};
+
+export const formatDate = (date: Date, format: DateInput): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return format === "month" ? `${year}-${month}` : `${year}-${month}-${day}`;
 };

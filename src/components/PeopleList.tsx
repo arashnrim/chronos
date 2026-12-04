@@ -1,10 +1,10 @@
+import { Badge } from "@components/ui/Badge";
 import { Spinner } from "@components/ui/Spinner";
 import { useAttendanceContext } from "@contexts/AttendanceContext";
 import { IconUserCheck, IconUserX } from "@tabler/icons-react";
 import { type PersonAttendance } from "@utils/attendance";
-import { getCapacityLevelColor } from "@utils/ui";
+import { getCapacityLevelColor, getPeopleLabel } from "@utils/ui";
 import { type ReactNode } from "react";
-import { Badge } from "./ui/Badge";
 
 type ListVariant = "in" | "out";
 
@@ -12,8 +12,6 @@ const titles: Record<ListVariant, string> = {
   in: "People in",
   out: "People out",
 };
-
-const getPeopleLabel = (count: number) => (count === 1 ? "person" : "people");
 
 const PeopleListShell = ({
   variant,
