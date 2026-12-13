@@ -1,6 +1,6 @@
 import type { ChronosConfig } from "@app-types/config";
 import { configSchema } from "@app-types/config";
-import { CHRONOS_CONFIG_JSON } from "astro:env/server";
+import config from "../../chronos-config.json";
 
 export const parseChronosConfig = (source: string): ChronosConfig => {
   let document: unknown;
@@ -8,7 +8,7 @@ export const parseChronosConfig = (source: string): ChronosConfig => {
     document = JSON.parse(source);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Invalid JSON in CHRONOS_CONFIG_JSON: ${message}`);
+    throw new Error(`Invalid JSON in chronos-config.json: ${message}`);
   }
 
   const result = configSchema.safeParse(document);
@@ -16,10 +16,10 @@ export const parseChronosConfig = (source: string): ChronosConfig => {
     const details = result.error.issues
       .map((issue) => `${issue.path.join(".") || "config"}: ${issue.message}`)
       .join("; ");
-    throw new Error(`Invalid CHRONOS_CONFIG_JSON: ${details}`);
+    throw new Error(`Invalid chronos-config.json: ${details}`);
   }
 
   return result.data;
 };
 
-export const chronosConfig = parseChronosConfig(CHRONOS_CONFIG_JSON);
+export const chronosConfig = configSchema.parse(config);

@@ -7,7 +7,6 @@ const { calendarGet, eventsList } = vi.hoisted(() => ({
 
 vi.mock("astro:env/server", () => ({
   CALENDAR_ID: "test-calendar",
-  CHRONOS_CONFIG_JSON: "{}",
   GOOGLE_CLIENT_EMAIL: "test-client-email",
   GOOGLE_PRIVATE_KEY: "test-private-key",
 }));

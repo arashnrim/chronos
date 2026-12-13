@@ -20,10 +20,6 @@ export default defineConfig({
         context: "server",
         access: "secret",
       }),
-      CHRONOS_CONFIG_JSON: envField.string({
-        context: "server",
-        access: "secret",
-      }),
     },
   },
   vite: {

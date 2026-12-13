@@ -1,5 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-vi.mock("astro:env/server", () => ({ CHRONOS_CONFIG_JSON: "{}" }));
+import { describe, expect, it } from "vitest";
 
 import { parseChronosConfig } from "@utils/config";
 import { normalizeEvent } from "@utils/events";
@@ -36,7 +35,7 @@ describe("parseChronosConfig", () => {
 
   it("rejects malformed JSON", () => {
     expect(() => parseChronosConfig('{"people":')).toThrow(
-      "Invalid JSON in CHRONOS_CONFIG_JSON",
+      "Invalid JSON in chronos-config.json",
     );
   });
 
@@ -70,7 +69,7 @@ describe("parseChronosConfig", () => {
       ),
     });
     expect(() => parseChronosConfig(invalidConfig)).toThrow(
-      "Invalid CHRONOS_CONFIG_JSON",
+      "Invalid chronos-config.json",
     );
   });
 });

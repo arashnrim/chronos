@@ -90,9 +90,8 @@ To run this project, you'll need any Node.js package manager with a Node.js runt
    - `CALENDAR_ID` is the ID found in the "Integrate calendar" tab of the calendar's settings page.
    - `GOOGLE_CLIENT_EMAIL` is the `client_email` value from `credentials.json`.
    - `GOOGLE_PRIVATE_KEY` is the `private_key` value from `credentials.json`.
-   - `CHRONOS_CONFIG_JSON` is a one-line, compact string of the `chronos-config.json` file. Wrap the string with single quotation marks (i.e. `'{"people":...}'`)
-   - Tip: to get a one-line, compact string, you can use VS Code, paste the contents in an editor window, select all lines, then and select "Join lines" from the Command Palette.
-   - When adding these values in Vercel's Environment Variables settings, enter the value directly without surrounding quotation marks or the `VARIABLE_NAME=` prefix. The quotation marks above are for `.env` file syntax.
+
+   Chronos reads `chronos-config.json` directly and includes it in the server build. Keep the file in the project root, beside `package.json`; it does not need to be copied into `.env` or placed in `public/`. Changes to the config take effect after rebuilding and redeploying.
 
 ### Deployment
 
@@ -111,6 +110,8 @@ pnpm run build
 # or
 npm run build
 ```
+
+The build environment must have `chronos-config.json` in the project root. For Vercel Git deployments, make the file available in the repository or create it during the build step. The repository ignores `chronos-config.json` by default, so a local copy alone will not be present in a Git-based build. If you commit it, consider whether the names and group information in it are appropriate for that repository.
 
 ## Licence
 
