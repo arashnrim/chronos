@@ -25,7 +25,12 @@ export const SelectedDateBreakdown = ({
         data.timeZone,
       )
     : null;
-  const totalPeople = data?.people.length ?? 0;
+  const totalPeople = data
+    ? activeTab === "all"
+      ? data.people.length
+      : data.people.filter((person) => person.groups.includes(activeTab.name))
+          .length
+    : 0;
 
   return (
     <section className="mt-8" aria-live="polite">
@@ -113,6 +118,7 @@ export const SelectedDateBreakdown = ({
                 (person) =>
                   activeTab === "all" || person.groups.includes(activeTab.name),
               )}
+              groupTotal={totalPeople}
             />
             <PeopleList
               variant="out"
@@ -120,6 +126,7 @@ export const SelectedDateBreakdown = ({
                 (person) =>
                   activeTab === "all" || person.groups.includes(activeTab.name),
               )}
+              groupTotal={totalPeople}
             />
           </div>
         </>

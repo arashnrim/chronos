@@ -55,12 +55,14 @@ const PeopleListShell = ({
 export const PeopleList = ({
   variant,
   people,
+  groupTotal,
 }: {
   variant: ListVariant;
   people: PersonAttendance[];
+  groupTotal: number;
 }) => {
   const { data } = useAttendanceContext();
-  const totalPeople = data?.people.length;
+  const totalPeople = people.length;
 
   return (
     <PeopleListShell
@@ -73,7 +75,7 @@ export const PeopleList = ({
             {people.length}
           </span>{" "}
           {totalPeople
-            ? `of ${totalPeople} ${getPeopleLabel(totalPeople)}`
+            ? `of ${groupTotal} ${getPeopleLabel(totalPeople)}`
             : getPeopleLabel(people.length)}{" "}
         </span>
       }
