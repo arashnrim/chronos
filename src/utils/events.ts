@@ -16,27 +16,31 @@ const descriptionIncludesEntity = (
   ).test(description);
 };
 
+const titleIncludesEntity = (title: string | null | undefined, entity: string): boolean => {
+  if (!title) return false;
+  const escapedEntity = escapeRegExp(entity);
+  return new RegExp(`^${escapedEntity}$`, "iu").test(title);
+};
+
 export const normalizeEvent = (
   event: CalendarEventLike,
   config: ChronosConfig,
 ): Event => {
   const match = event.summary?.match(titlePattern);
   const subject = match?.[3].trim() ?? null;
-  const subjectName = subject?.toLowerCase();
   const includesEveryone =
     !!event.description &&
     descriptionIncludesEntity(event.description, "everyone");
 
-  // Matches someone on three criteria, if:
-  // 1. "everyone" is mentioned in the description
-  // 2. the person's name is in the event title (e.g. for single-person events), or
-  // 3. the person's name is in the description (e.g. for events that involve multiple people).
+  const { description } = event;
   const people = config.people.filter(
     (person) =>
       includesEveryone ||
-      person.name.toLowerCase() === subjectName ||
-      (!!event.description &&
-        descriptionIncludesEntity(event.description, person.name)),
+      [person.name, ...(person.aliases ?? [])].some(
+        (name) =>
+          titleIncludesEntity(subject, name) ||
+          (!!description && descriptionIncludesEntity(description, name)),
+      ),
   );
 
   if (!match) {

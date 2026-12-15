@@ -1,11 +1,11 @@
+import type { Event } from "@app-types/data";
 import { getAttendanceForDate } from "@utils/attendance";
 import {
   getDateFromParams,
-  isCalendarMonthInPast,
   getNextWeekday,
+  isCalendarMonthInPast,
   parseFullDate,
 } from "@utils/dateTime";
-import type { Event } from "@utils/events";
 import { getCapacityLevel } from "@utils/ui";
 import { describe, expect, it, vi } from "vitest";
 
