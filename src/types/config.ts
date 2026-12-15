@@ -11,6 +11,7 @@ export type Group = {
 const personSchema = z
   .object({
     name: nonEmptyString,
+    aliases: z.array(nonEmptyString).optional(),
     color: hexColor,
     groups: z.array(nonEmptyString).optional().default([]),
   })
@@ -35,15 +36,27 @@ export const configSchema = z
   .strict()
   .superRefine((config, context) => {
     const personNames = new Set<string>();
+    const descriptionNames: RegExp[] = [];
     for (const [index, person] of config.people.entries()) {
-      if (personNames.has(person.name)) {
-        context.addIssue({
-          code: "custom",
-          message: `Person name is assigned more than once: ${person.name}`,
-          path: ["people", index, "name"],
-        });
+      const names = [person.name, ...(person.aliases ?? [])];
+      for (const [position, name] of names.entries()) {
+        const key = name.toLowerCase();
+        const reservedAlias = position > 0 && key === "everyone";
+        if (reservedAlias || personNames.has(key) || descriptionNames.some((pattern) => pattern.test(name))) {
+          context.addIssue({
+            code: "custom",
+            message: reservedAlias
+              ? 'The alias "everyone" is reserved'
+              : `Person name is assigned more than once: ${name}`,
+            path: position === 0
+              ? ["people", index, "name"]
+              : ["people", index, "aliases", position - 1],
+          });
+        }
+        personNames.add(key);
+        const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        descriptionNames.push(new RegExp(`^${escaped}$`, "iu"));
       }
-      personNames.add(person.name);
     }
 
     const eventTypeCodes = new Set<string>();

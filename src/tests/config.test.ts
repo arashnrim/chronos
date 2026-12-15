@@ -265,3 +265,78 @@ describe("normalizeCalendarEvent", () => {
     ).toEqual([]);
   });
 });
+
+it("trims aliases and preserves legacy people without aliases", () => {
+  const people = [{ ...config.people[0], aliases: [" Alpha "] }, config.people[1]];
+  const parsed = parseChronosConfig(JSON.stringify({ people }));
+  expect(parsed.people[0].aliases).toEqual(["Alpha"]);
+  expect(parsed.people[1]).not.toHaveProperty("aliases");
+});
+
+it("rejects everyone as a reserved alias", () => {
+  expect(() => parseChronosConfig(JSON.stringify({ people: [{name: "Alex", color: "#123456", aliases: ["EVERYONE"]}] }))).toThrow('The alias "everyone" is reserved');
+});
+
+it("matches Unicode case equivalents in titles and descriptions", () => {
+  const person = {name: "Alex", color: "#123456", groups: [], aliases: ["Σ"]};
+  const config = {people: [person], eventTypes: []};
+  expect(normalizeEvent({summary: "(AL) ς"}, config).people).toEqual([person]);
+  expect(normalizeEvent({description: "Away: ς"}, config).people).toEqual([person]);
+});
+
+// Alias matching
+it.each([
+  ["Person A", "Alpha"],
+  ["Person B", "Beta"],
+  ["Person C", "Gamma"],
+])("resolves %s from the alias %s in event titles and descriptions", (name, alias) => {
+  const person = { name, aliases: [alias], color: "#123456", groups: [] };
+  const config = { people: [person], eventTypes: [] };
+  expect(normalizeEvent({ summary: `(AL) ${alias}` }, config).people).toEqual([person]);
+  expect(normalizeEvent({ description: `Away: ${alias}` }, config).people).toEqual([person]);
+});
+
+it("matches a case-insensitive alias as the whole subject", () => {
+  const person = { name: "Person A", aliases: ["Alpha"], color: "#123456", groups: [] };
+  const config = { people: [person], eventTypes: [] };
+  expect(normalizeEvent({ summary: "(AL) aLPHA" }, config).people).toEqual([person]);
+  expect(normalizeEvent({ summary: "(AL) Alpha away" }, config).people).toEqual([]);
+});
+
+it("matches literal aliases once per person at Unicode boundaries", () => {
+  const people = [
+    { name: "Person A", aliases: ["Alpha"] },
+    { name: "Person B", aliases: ["Beta", "J.[A]+"] },
+  ].map(person => ({ ...person, color: "#123456", groups: [] }));
+  const config = { people, eventTypes: [] };
+  for (const description of ["(ALPHA), beta!", "Alpha / J.[A]+"]) {
+    expect(normalizeEvent({ description }, config).people).toEqual(people);
+  }
+  expect(normalizeEvent({ summary: "(AL) Alpha", description: "Person A, Alpha" }, config).people).toEqual([people[0]]);
+  expect(normalizeEvent({ description: "Alphabet éAlpha Alpha中 Alpha_ Beta٢ JxAAA" }, config).people).toEqual([]);
+});
+
+it.each([
+  [[" Person b "], []],
+  [[], ["PERSON A"]],
+  [["Shared"], ["shared"]],
+  [["Σ"], ["ς"]],
+  [["Short", "SHORT"], []],
+  [["person a"], []],
+])("rejects ambiguous aliases %j and %j", (first, second) => {
+  const people = config.people.map((person, i) => ({
+    ...person,
+    aliases: i === 0 ? first : second,
+  }));
+  expect(() => parseChronosConfig(JSON.stringify({ people }))).toThrow(
+    "Person name is assigned more than once",
+  );
+});
+
+it.each([{ aliases: ["  "] }, { aliases: [3] }, { aliases: "A" }])(
+  "rejects invalid aliases %j",
+  (invalid) => {
+    const people = [{ ...config.people[0], ...invalid }];
+    expect(() => parseChronosConfig(JSON.stringify({ people }))).toThrow("people.0.aliases");
+  },
+);

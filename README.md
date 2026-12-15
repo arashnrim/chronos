@@ -39,7 +39,7 @@ When creating events in the calendar, keep in mind the following:
   where:
   - `<TYPE>` refers to a shorthand code that you can configure later (e.g. `OFF` for offs, `AL` for annual leaves)
   - `[-AM|-PM]` are optional modifiers to denote half-day events (e.g. `OFF-AM`)
-  - `<SUBJECT/PERSON>` refers to the name of the event or person (e.g. `John Smith`, `New Year's Day`). While the name of the person is read case-insensitively, you should check that the spelling is accurate; not doing so might mean a missed event.
+  - `<SUBJECT/PERSON>` refers to the name of the event or person (e.g. `John Smith`, `New Year's Day`). The entire subject must match a configured name or alias, ignoring case.
 
 ### Service account set-up
 
@@ -70,7 +70,7 @@ To run this project, you'll need any Node.js package manager with a Node.js runt
    ```json
    {
      "people": [
-       { "name": "Person A", "color": "#1A2B3C", "groups": ["Group 1"] },
+       { "name": "Person A", "aliases": ["Alpha", "A. One"], "color": "#1A2B3C", "groups": ["Group 1"] },
        { "name": "Person B", "color": "#4D5E6F" }
      ],
      "eventTypes": [
@@ -82,6 +82,10 @@ To run this project, you'll need any Node.js package manager with a Node.js runt
    ```
 
    A person must have a `name` and `color`. `groups` is an optional list that specifies additional groups that the people list can later be filtered with.
+
+   Optional `aliases` are alternative spellings or nicknames. Each entry must be a string with at least one non-whitespace character. Chronos trims entries and rejects duplicate names or aliases ignoring case, even within one person. The alias `everyone` is reserved for matching all people and cannot be assigned to one person.
+
+   For example, `(AL) alpha` and a description containing `Away: A. One, Alpha` both identify Person A once. Descriptions match names and aliases literally, ignoring case. An adjacent Unicode letter, number or underscore prevents a match, so `Alphabet` does not match `Alpha`. The special description word `everyone` still includes all people.
 
    Event types must include a `code`, which must match `<TYPE>` in the event name, and `label`. They may also include a numeric `priority` (defaults to `0`); if a person has overlapping events, Chronos displays only the reason with the highest priority. `showSubject` can be specified to indicate that the name of the event should be shown, particularly helpful if disambiguation is needed.
 
