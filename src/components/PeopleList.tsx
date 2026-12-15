@@ -70,7 +70,7 @@ export const PeopleList = ({
       headerContent={
         <span className="text-muted-foreground">
           <span
-            className={`text-foreground font-semibold ${variant === "in" && getCapacityLevelColor("text", people.length, totalPeople ?? 0)}`}
+            className={`text-foreground font-semibold ${variant === "in" ? (getCapacityLevelColor("text", people.length, groupTotal) ?? "") : ""}`}
           >
             {people.length}
           </span>{" "}
