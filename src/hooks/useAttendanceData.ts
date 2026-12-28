@@ -1,5 +1,5 @@
 import type { LoadState } from "@app-types/data";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const getMonthKey = (date: Date) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -9,6 +9,8 @@ export const useAttendanceData = (month: Date) => {
   const [loadCount, setLoadCount] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const monthKey = getMonthKey(month);
+  // Set from a successful sign-in until the API next answers.
+  const hasJustSignedIn = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -26,8 +28,11 @@ export const useAttendanceData = (month: Date) => {
           }),
         ),
       );
+      if (controller.signal.aborted) return;
+      const cookiesBlocked = hasJustSignedIn.current;
+      hasJustSignedIn.current = false;
       if (responses.some((response) => response.status === 401)) {
-        setState({ status: "unauthorized" });
+        setState({ status: "unauthorized", cookiesBlocked });
         return;
       }
       if (responses.some((response) => !response.ok))
@@ -61,7 +66,15 @@ export const useAttendanceData = (month: Date) => {
     return () => controller.abort();
   }, [monthKey, loadCount]);
 
-  const reload = useCallback(() => setLoadCount((value) => value + 1), []);
+  const retry = useCallback(() => {
+    setState({ status: "loading", isRetry: true });
+    setLoadCount((value) => value + 1);
+  }, []);
 
-  return { state, reload };
+  const loadAfterSignIn = useCallback(() => {
+    hasJustSignedIn.current = true;
+    setLoadCount((value) => value + 1);
+  }, []);
+
+  return { state, retry, loadAfterSignIn };
 };

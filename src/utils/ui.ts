@@ -17,13 +17,13 @@ export const getCapacityLevel = (
 
 export const textCapacityLevelColors = {
   low: "text-red-700 dark:text-red-400",
-  medium: "text-orange-500 dark:text-orange-300",
+  medium: "text-amber-700 dark:text-orange-300",
   high: "text-green-700 dark:text-green-500",
 };
 
 export const backgroundCapacityLevelColors = {
   low: "bg-red-700 dark:bg-red-400",
-  medium: "bg-orange-500 dark:bg-orange-300",
+  medium: "bg-amber-700 dark:bg-orange-300",
   high: "bg-green-700 dark:bg-green-500",
 };
 
@@ -56,6 +56,30 @@ export const getCapacityLevelColor: GetCapacityLevelColorInput = (
     return null;
   }
 };
+
+// WCAG relative luminance of a #rrggbb colour.
+const getLuminance = (color: string) => {
+  const [red, green, blue] = [1, 3, 5].map((start) => {
+    const channel = parseInt(color.slice(start, start + 2), 16) / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+};
+
+export const getContrastRatio = (first: string, second: string) => {
+  const luminances = [getLuminance(first), getLuminance(second)];
+  return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
+};
+
+// Pure black or white always reaches at least 4.58:1 on any background. Softer
+// shades would not.
+export const getReadableTextColor = (background: string) =>
+  getContrastRatio("#ffffff", background) >
+  getContrastRatio("#000000", background)
+    ? "#ffffff"
+    : "#000000";
 
 export const getPeopleLabel = (count: number) =>
   count === 1 ? "person" : "people";

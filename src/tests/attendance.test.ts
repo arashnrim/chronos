@@ -2,6 +2,7 @@ import type { Event } from "@app-types/data";
 import { getAttendanceForDate } from "@utils/attendance";
 import {
   getDateFromParams,
+  getDefaultDateForMonth,
   getNextWeekday,
   isCalendarMonthInPast,
   parseFullDate,
@@ -43,6 +44,25 @@ describe("next weekday", () => {
     const original = date.getTime();
     expect(getNextWeekday(date)).toEqual(expected);
     expect(date.getTime()).toBe(original);
+  });
+});
+
+describe("default date for a month", () => {
+  it.each([
+    ["today in the current month", [2026, 11, 1], [2026, 11, 28], [2026, 11, 28]],
+    ["the next weekday on a weekend", [2026, 11, 1], [2026, 11, 26], [2026, 11, 28]],
+    ["the last weekday when a Saturday ends the month", [2026, 9, 1], [2026, 9, 31], [2026, 9, 30]],
+    ["the last weekday when a Sunday ends the month", [2027, 0, 1], [2027, 0, 31], [2027, 0, 29]],
+    ["the last weekday when the final weekend starts earlier", [2027, 0, 1], [2027, 0, 30], [2027, 0, 29]],
+    ["the first weekday of another month", [2027, 1, 1], [2027, 0, 31], [2027, 1, 1]],
+    ["the first weekday when another month starts on a weekend", [2027, 4, 1], [2026, 11, 28], [2027, 4, 3]],
+    ["the first weekday of the same month next year", [2027, 11, 1], [2026, 11, 28], [2027, 11, 1]],
+  ])("selects %s", (_, month, now, expected) => {
+    const toDate = ([year, monthIndex, day]: number[]) =>
+      new Date(year, monthIndex, day);
+    expect(getDefaultDateForMonth(toDate(month), toDate(now))).toEqual(
+      toDate(expected),
+    );
   });
 });
 

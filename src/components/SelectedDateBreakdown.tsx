@@ -1,6 +1,5 @@
 import { type Period } from "@app-types/data";
 import { PeopleList, PeopleListLoading } from "@components/PeopleList";
-import { Button } from "@components/ui/Button";
 import { Tabs, TabsList, TabsTrigger } from "@components/ui/Tabs";
 import { useAttendanceContext } from "@contexts/AttendanceContext";
 import { getAttendanceForDate } from "@utils/attendance";
@@ -8,10 +7,8 @@ import { useState } from "react";
 
 export const SelectedDateBreakdown = ({
   selectedDate,
-  onRetry,
 }: {
   selectedDate: Date;
-  onRetry: () => void;
 }) => {
   const { state, data, activeTab, setActiveTab } = useAttendanceContext();
   const [selectedPeriod, setSelectedPeriod] = useState<Period>(() =>
@@ -60,6 +57,7 @@ export const SelectedDateBreakdown = ({
           </TabsList>
         </Tabs>
         <Tabs
+          className="max-w-full"
           value={activeTab === "all" ? "all" : activeTab.id}
           onValueChange={(value) => {
             if (value === "all") {
@@ -70,10 +68,16 @@ export const SelectedDateBreakdown = ({
             if (group) setActiveTab(group);
           }}
         >
-          <TabsList>
-            <TabsTrigger value="all">All</TabsTrigger>
+          <TabsList className="h-auto! max-w-full flex-wrap justify-start rounded-2xl">
+            <TabsTrigger value="all" className="h-7 flex-none">
+              All
+            </TabsTrigger>
             {data?.groups.map((group) => (
-              <TabsTrigger key={group.id} value={group.id}>
+              <TabsTrigger
+                key={group.id}
+                value={group.id}
+                className="h-auto min-h-7 max-w-full flex-none wrap-anywhere whitespace-normal"
+              >
                 {group.name}
               </TabsTrigger>
             ))}
@@ -88,16 +92,6 @@ export const SelectedDateBreakdown = ({
         >
           <PeopleListLoading variant="in" />
           <PeopleListLoading variant="out" />
-        </div>
-      )}
-      {state.status === "error" && (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <p className="text-sm text-destructive">
-            Cannot load attendance, die liao
-          </p>
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            Retry
-          </Button>
         </div>
       )}
       {state.status === "ready" && attendance && (

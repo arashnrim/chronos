@@ -140,6 +140,24 @@ export const getNextWeekday = (date: Date): Date => {
   return weekday;
 };
 
+// Picks today for the current month and the first weekday for any other. When
+// the next weekday would leave the month, the last weekday is used instead.
+export const getDefaultDateForMonth = (
+  month: Date,
+  now = new Date(),
+): Date => {
+  const isCurrentMonth =
+    month.getFullYear() === now.getFullYear() &&
+    month.getMonth() === now.getMonth();
+  if (!isCurrentMonth) {
+    return getNextWeekday(new Date(month.getFullYear(), month.getMonth(), 1));
+  }
+
+  const date = getNextWeekday(now);
+  if (date.getMonth() !== now.getMonth()) date.setDate(date.getDate() - 3);
+  return date;
+};
+
 export const parseFullDate = (value: string): Date | null => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return null;

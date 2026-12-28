@@ -5,15 +5,30 @@ import { Spinner } from "@components/ui/Spinner";
 import { IconHandStop } from "@tabler/icons-react";
 import { useRef, useState, type SubmitEvent } from "react";
 
-type SignInStatus = "idle" | "submitting" | "incorrect" | "failed";
+type SignInStatus =
+  | "idle"
+  | "submitting"
+  | "incorrect"
+  | "failed"
+  | "cookiesBlocked";
 
 const errorMessages: Partial<Record<SignInStatus, string>> = {
   incorrect: "Doesn't look right leh, check your password and try again.",
   failed: "Alamak, couldn't check your password. Wait a while, then try again.",
+  cookiesBlocked:
+    "Password correct, but your browser seems to be blocking cookies leh. Allow cookies for this site, then try again.",
 };
 
-export const AuthPopup = ({ onSignedIn }: { onSignedIn: () => void }) => {
-  const [status, setStatus] = useState<SignInStatus>("idle");
+export const AuthPopup = ({
+  cookiesBlocked = false,
+  onSignedIn,
+}: {
+  cookiesBlocked?: boolean;
+  onSignedIn: () => void;
+}) => {
+  const [status, setStatus] = useState<SignInStatus>(
+    cookiesBlocked ? "cookiesBlocked" : "idle",
+  );
   const inputRef = useRef<HTMLInputElement>(null);
   const errorMessage = errorMessages[status];
   const isSubmitting = status === "submitting";

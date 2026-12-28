@@ -7,6 +7,7 @@ import {
   getCapacityLevelColor,
   type CapacityLevel,
 } from "@utils/ui";
+import { cn } from "cn";
 import type { DayButton } from "react-day-picker";
 
 const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
@@ -29,20 +30,25 @@ const AttendanceDayButton = (props: React.ComponentProps<typeof DayButton>) => {
   return (
     <CalendarDayButton
       {...props}
-      className="mx-auto w-full max-w-12 !gap-0 sm:max-w-18"
+      className={cn(
+        "mx-auto w-full max-w-14 !gap-0 sm:max-w-18",
+        // An outline, as the selected day already uses a fill.
+        props.modifiers.today &&
+          "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border-2 after:border-current",
+      )}
       aria-label={
         data && attendance && people.length > 0
           ? `${label}, AM: ${attendance.AM.peopleIn.length} of ${people.length} people in, PM: ${attendance.PM.peopleIn.length} of ${people.length} people in`
           : label
       }
     >
-      <span className="!text-xl font-semibold !opacity-100">
+      <span className="!text-xl/6 font-semibold !opacity-100">
         {props.children}
       </span>
       {capacityLevels && attendance && data && people.length > 0 && (
         <span
           aria-hidden="true"
-          className="flex flex-col !text-[9px] leading-[10px] !opacity-100"
+          className="flex flex-col !text-[11px] leading-[12px] !opacity-100"
         >
           {periods.map((period) => (
             <span
@@ -103,7 +109,7 @@ export const AttendanceCalendar = ({
           root: "w-full",
           months: "relative flex w-full flex-col",
           weekdays: "flex [&>th:nth-last-child(-n+2)]:hidden",
-          week: "mt-2 flex h-12 w-full sm:h-18 [&:not(:has(td:not([data-hidden=true])))]:hidden",
+          week: "mt-2 flex h-14 w-full sm:h-18 [&:not(:has(td:not([data-hidden=true])))]:hidden",
           day: "group/day relative h-full w-full p-0 text-center select-none",
           today: "bg-none",
         }}

@@ -3,7 +3,11 @@ import { Spinner } from "@components/ui/Spinner";
 import { useAttendanceContext } from "@contexts/AttendanceContext";
 import { IconUserCheck, IconUserX } from "@tabler/icons-react";
 import { type PersonAttendance } from "@utils/attendance";
-import { getCapacityLevelColor, getPeopleLabel } from "@utils/ui";
+import {
+  getCapacityLevelColor,
+  getPeopleLabel,
+  getReadableTextColor,
+} from "@utils/ui";
 import { type ReactNode } from "react";
 
 type ListVariant = "in" | "out";
@@ -70,7 +74,7 @@ export const PeopleList = ({
       headerContent={
         <span className="text-muted-foreground">
           <span
-            className={`text-foreground font-semibold ${variant === "in" ? (getCapacityLevelColor("text", people.length, groupTotal) ?? "") : ""}`}
+            className={`font-semibold ${(variant === "in" && getCapacityLevelColor("text", people.length, groupTotal)) || "text-foreground"}`}
           >
             {people.length}
           </span>{" "}
@@ -90,10 +94,10 @@ export const PeopleList = ({
             <li key={person.name} className="flex items-center gap-3 py-3">
               <span
                 aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+                className="flex size-9 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
                 style={{
-                  backgroundColor: `${person.color}20`,
-                  color: person.color,
+                  backgroundColor: person.color,
+                  color: getReadableTextColor(person.color),
                 }}
               >
                 {person.name
@@ -105,22 +109,22 @@ export const PeopleList = ({
                   .toUpperCase()}
               </span>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="break-words font-semibold">{person.name}</p>
-                  <div className="flex flex-wrap gap-1">
+                <p className="font-semibold wrap-anywhere">{person.name}</p>
+                {person.groups.length > 0 && (
+                  <div className="my-1 flex flex-wrap gap-1">
                     {person.groups.map((group, index) => (
                       <Badge
                         key={`${index}-${group}`}
                         variant="outline"
-                        className="text-xs"
+                        className="h-auto max-w-full shrink text-xs wrap-anywhere whitespace-normal"
                       >
                         {group}
                       </Badge>
                     ))}
                   </div>
-                </div>
+                )}
                 {variant === "out" && person.reason && (
-                  <p className="break-words text-xs text-muted-foreground">
+                  <p className="text-xs wrap-anywhere text-muted-foreground">
                     {person.reason.type?.label ?? "Reason unavailable"}
                     {person.reason.type?.showSubject &&
                       person.reason.subject &&

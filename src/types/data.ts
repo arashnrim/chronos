@@ -17,8 +17,8 @@ export type CalendarData = {
 };
 
 export type LoadState =
-  | { status: "loading" }
-  | { status: "unauthorized" }
+  | { status: "loading"; isRetry?: boolean }
+  | { status: "unauthorized"; cookiesBlocked?: boolean }
   | { status: "error" }
   | { status: "ready"; data: CalendarData };
 
