@@ -1,25 +1,22 @@
-import { isAuthorized } from "@utils/auth";
-import { chronosConfig } from "@utils/config";
+import { isValidSession, SESSION_COOKIE } from "@utils/auth";
 import { defineMiddleware } from "astro:middleware";
 
-export const onRequest = defineMiddleware((context, next) => {
-  if (context.url.pathname.startsWith("/api/")) {
-    const authorized = isAuthorized(
-      context.request.headers.get("Authorization"),
-      chronosConfig.people,
-    );
+const LOGIN_PATH = "/api/login";
 
-    if (!authorized) {
-      const suppressChallenge =
-        context.request.headers.get("X-Chronos-Suppress-Auth-Challenge") ===
-        "true";
-      return new Response(null, {
-        status: 401,
-        headers: suppressChallenge
-          ? {}
-          : { "WWW-Authenticate": 'Basic charset="UTF-8"' },
-      });
-    }
+export const onRequest = defineMiddleware((context, next) => {
+  const { pathname } = context.url;
+  // Astro decodes context.url, so the original path is checked too. Otherwise,
+  // spellings such as /api/%6cogin could avoid a firewall rule for this route.
+  const isLogin =
+    pathname === LOGIN_PATH &&
+    new URL(context.request.url).pathname === LOGIN_PATH;
+
+  if (
+    pathname.startsWith("/api/") &&
+    !isLogin &&
+    !isValidSession(context.cookies.get(SESSION_COOKIE)?.value)
+  ) {
+    return new Response(null, { status: 401 });
   }
 
   return next();

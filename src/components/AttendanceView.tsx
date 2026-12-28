@@ -5,12 +5,12 @@ import { toast } from "@components/ui/Toast";
 import AttendanceContext from "@contexts/AttendanceContext";
 import { useAttendanceData } from "@hooks/useAttendanceData";
 import {
+  formatDate,
   getDateFromParams,
   getFirstDateOfMonth,
-  isCalendarMonthInPast,
   getNextWeekday,
+  isCalendarMonthInPast,
   parseFullDate,
-  formatDate,
 } from "@utils/dateTime";
 import type { ActiveTab } from "@utils/ui";
 import { useEffect, useState } from "react";
@@ -29,8 +29,7 @@ const AttendanceView = () => {
   });
   const [month, setMonth] = useState(() => new Date(selected));
   const [activeTab, setActiveTab] = useState<ActiveTab>("all");
-  const { state, retry } = useAttendanceData(month);
-  const [authAttempt, setAuthAttempt] = useState<number | null>(null);
+  const { state, reload } = useAttendanceData(month);
 
   const updateSearchParam = (name: string, value: string) => {
     const url = new URL(window.location.href);
@@ -68,14 +67,6 @@ const AttendanceView = () => {
     }
   }, []);
 
-  useEffect(() => {
-    if (state.status === "unauthorized") {
-      setAuthAttempt(state.attempt);
-    } else {
-      setAuthAttempt(null);
-    }
-  }, [state]);
-
   return (
     <AttendanceContext.Provider
       value={{
@@ -85,9 +76,7 @@ const AttendanceView = () => {
         setActiveTab,
       }}
     >
-      {authAttempt !== null && (
-        <AuthPopup attempt={authAttempt} onRetry={retry} />
-      )}
+      {state.status === "unauthorized" && <AuthPopup onSignedIn={reload} />}
       <AttendanceCalendar
         selected={selected}
         onSelect={(selected: Date) => {
@@ -113,7 +102,7 @@ const AttendanceView = () => {
         }}
       />
 
-      <SelectedDateBreakdown selectedDate={selected} onRetry={retry} />
+      <SelectedDateBreakdown selectedDate={selected} onRetry={reload} />
     </AttendanceContext.Provider>
   );
 };

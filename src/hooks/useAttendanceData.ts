@@ -6,7 +6,7 @@ const getMonthKey = (date: Date) => {
 };
 
 export const useAttendanceData = (month: Date) => {
-  const [authAttempt, setAuthAttempt] = useState(1);
+  const [loadCount, setLoadCount] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const monthKey = getMonthKey(month);
 
@@ -23,15 +23,11 @@ export const useAttendanceData = (month: Date) => {
           fetch(url, {
             credentials: "same-origin",
             signal: controller.signal,
-            headers:
-              authAttempt === 1
-                ? { "X-Chronos-Suppress-Auth-Challenge": "true" }
-                : undefined,
           }),
         ),
       );
       if (responses.some((response) => response.status === 401)) {
-        setState({ status: "unauthorized", attempt: authAttempt });
+        setState({ status: "unauthorized" });
         return;
       }
       if (responses.some((response) => !response.ok))
@@ -63,9 +59,9 @@ export const useAttendanceData = (month: Date) => {
       if (!controller.signal.aborted) setState({ status: "error" });
     });
     return () => controller.abort();
-  }, [monthKey, authAttempt]);
+  }, [monthKey, loadCount]);
 
-  const retry = useCallback(() => setAuthAttempt((value) => value + 1), []);
+  const reload = useCallback(() => setLoadCount((value) => value + 1), []);
 
-  return { state, retry };
+  return { state, reload };
 };

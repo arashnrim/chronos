@@ -1,32 +1,35 @@
-import type { Person } from "@app-types/config";
 import { API_SECRET } from "astro:env/server";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
-export const isAuthorized = (
-  authorization: string | null,
-  people: readonly Person[],
-) => {
-  if (!authorization) return false;
+export const SESSION_COOKIE = "chronos_session";
+export const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 
-  const match = authorization?.match(/^Basic\s+([A-Za-z0-9+/]+={0,2})$/i);
+// The purpose keeps a signature made for one use from being valid for another.
+const sign = (purpose: "password" | "session", value: string) =>
+  createHmac("sha256", API_SECRET).update(`${purpose}:${value}`).digest();
+
+const getNowInSeconds = () => Math.floor(Date.now() / 1000);
+
+// Comparing digests keeps the lengths equal, so timing reveals nothing about
+// the password, including its length.
+export const isCorrectPassword = (password: string) =>
+  timingSafeEqual(sign("password", password), sign("password", API_SECRET));
+
+export const createSessionToken = () => {
+  const expiry = String(getNowInSeconds() + SESSION_LIFETIME_SECONDS);
+  return `${expiry}.${sign("session", expiry).toString("base64url")}`;
+};
+
+export const isValidSession = (token: string | undefined) => {
+  const match = token?.match(/^(\d+)\.([\w-]{43})$/);
   if (!match) return false;
 
-  try {
-    const bytes = Uint8Array.from(atob(match[1]), (character) =>
-      character.charCodeAt(0),
-    );
-    const credentials = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    const separator = credentials.indexOf(":");
-    if (separator === -1) return false;
-
-    const username = credentials.slice(0, separator);
-    const password = credentials.slice(separator + 1);
-    return (
-      password === API_SECRET &&
-      people.some(
-        (person) => person.name.toLowerCase() === username.toLowerCase(),
-      )
-    );
-  } catch {
-    return false;
-  }
+  const [, expiry, signature] = match;
+  // Compared as text because different base64url strings can decode to the
+  // same bytes.
+  const expected = sign("session", expiry).toString("base64url");
+  return (
+    timingSafeEqual(Buffer.from(signature), Buffer.from(expected)) &&
+    Number(expiry) > getNowInSeconds()
+  );
 };

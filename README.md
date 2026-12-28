@@ -90,12 +90,18 @@ To run this project, you'll need any Node.js package manager with a Node.js runt
    Event types must include a `code`, which must match `<TYPE>` in the event name, and `label`. They may also include a numeric `priority` (defaults to `0`); if a person has overlapping events, Chronos displays only the reason with the highest priority. `showSubject` can be specified to indicate that the name of the event should be shown, particularly helpful if disambiguation is needed.
 
 2. Create a copy of `.env.template` as `.env`, then populate the values as such:
-   - `API_SECRET` is the password for the user to enter to authenticate and use the platform.
+   - `API_SECRET` is the shared password that everyone enters to sign in. Use a long, random value, such as the output of `openssl rand -base64 32`, since it also signs the session cookies.
    - `CALENDAR_ID` is the ID found in the "Integrate calendar" tab of the calendar's settings page.
    - `GOOGLE_CLIENT_EMAIL` is the `client_email` value from `credentials.json`.
    - `GOOGLE_PRIVATE_KEY` is the `private_key` value from `credentials.json`.
 
    Chronos reads `chronos-config.json` directly and includes it in the server build. Keep the file in the project root, beside `package.json`; it does not need to be copied into `.env` or placed in `public/`. Changes to the config take effect after rebuilding and redeploying.
+
+#### Signing in
+
+Signing in only needs the password. Each browser then stays signed in for 30 days, after which Chronos asks for the password again.
+
+Changing `API_SECRET` signs everyone out, as existing sessions stop being valid. On a hosted site, the change takes effect once you redeploy.
 
 ### Deployment
 
