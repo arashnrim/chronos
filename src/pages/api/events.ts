@@ -15,7 +15,7 @@ import {
   GOOGLE_CLIENT_EMAIL,
   GOOGLE_PRIVATE_KEY,
 } from "astro:env/server";
-import { google } from "googleapis";
+import { google, type calendar_v3 } from "googleapis";
 
 const badRequest = (error: string) =>
   new Response(JSON.stringify({ error }), {
@@ -91,14 +91,22 @@ export const GET = (async ({ request }) => {
     }
   }
 
-  const result = await calendar.events.list({
-    calendarId: CALENDAR_ID,
-    singleEvents: true,
-    orderBy: "startTime",
-    timeZone,
-    ...(bounds && { ...bounds }),
-  });
-  const events = normalizeEvents(result.data.items ?? [], chronosConfig);
+  const items: calendar_v3.Schema$Event[] = [];
+  let pageToken: string | null | undefined;
+  do {
+    const result: { data: calendar_v3.Schema$Events } =
+      await calendar.events.list({
+        calendarId: CALENDAR_ID,
+        singleEvents: true,
+        orderBy: "startTime",
+        timeZone,
+        ...(bounds && { ...bounds }),
+        ...(pageToken && { pageToken }),
+      });
+    items.push(...(result.data.items ?? []));
+    pageToken = result.data.nextPageToken;
+  } while (pageToken);
+  const events = normalizeEvents(items, chronosConfig);
 
   return new Response(JSON.stringify({ events, timeZone }), {
     headers: {

@@ -55,6 +55,38 @@ describe("events API", () => {
     });
   });
 
+  it("combines events from every page in order", async () => {
+    eventsList
+      .mockResolvedValueOnce({
+        data: { items: [{ summary: "(AL) First" }], nextPageToken: "page-2" },
+      })
+      .mockResolvedValueOnce({ data: { nextPageToken: "page-3" } })
+      .mockResolvedValueOnce({ data: { items: [{ summary: "(AL) Last" }] } });
+
+    const response = await GET({
+      request: new Request("http://localhost/api/events?month=2026-12"),
+    } as Parameters<typeof GET>[0]);
+
+    const params = {
+      calendarId: "test-calendar",
+      singleEvents: true,
+      orderBy: "startTime",
+      timeZone: "Asia/Singapore",
+      timeMin: "2026-11-30T16:00:00.000Z",
+      timeMax: "2026-12-31T16:00:00.000Z",
+    };
+    expect(eventsList.mock.calls).toEqual([
+      [params],
+      [{ ...params, pageToken: "page-2" }],
+      [{ ...params, pageToken: "page-3" }],
+    ]);
+    const { events } = await response.json();
+    expect(events.map(({ subject }: { subject: string }) => subject)).toEqual([
+      "First",
+      "Last",
+    ]);
+  });
+
   it.each(["date=2026-11-30", "month=2026-11"])(
     "rejects a past calendar period: %s",
     async (query) => {
