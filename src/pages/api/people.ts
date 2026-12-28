@@ -8,11 +8,8 @@ export const GET = (() => {
   const groups = [
     ...new Set(chronosConfig.people.flatMap((person) => person.groups)),
   ].map((group) => ({
-    id: group
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, ""),
+    // Prefixed so that no group can take the reserved "all" tab value.
+    id: `group:${group}`,
     name: group,
   }));
 
