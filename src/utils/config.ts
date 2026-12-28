@@ -2,15 +2,7 @@ import type { ChronosConfig } from "@app-types/config";
 import { configSchema } from "@app-types/config";
 import config from "../../chronos-config.json";
 
-export const parseChronosConfig = (source: string): ChronosConfig => {
-  let document: unknown;
-  try {
-    document = JSON.parse(source);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Invalid JSON in chronos-config.json: ${message}`);
-  }
-
+const validateConfig = (document: unknown): ChronosConfig => {
   const result = configSchema.safeParse(document);
   if (!result.success) {
     const details = result.error.issues
@@ -22,4 +14,16 @@ export const parseChronosConfig = (source: string): ChronosConfig => {
   return result.data;
 };
 
-export const chronosConfig = configSchema.parse(config);
+export const parseChronosConfig = (source: string): ChronosConfig => {
+  let document: unknown;
+  try {
+    document = JSON.parse(source);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Invalid JSON in chronos-config.json: ${message}`);
+  }
+
+  return validateConfig(document);
+};
+
+export const chronosConfig = validateConfig(config);

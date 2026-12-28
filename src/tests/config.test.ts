@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { parseChronosConfig } from "@utils/config";
 import { normalizeEvent } from "@utils/events";
@@ -70,6 +70,24 @@ describe("parseChronosConfig", () => {
     });
     expect(() => parseChronosConfig(invalidConfig)).toThrow(
       "Invalid chronos-config.json",
+    );
+  });
+});
+
+describe("chronosConfig", () => {
+  afterEach(() => {
+    vi.doUnmock("../../chronos-config.json");
+    vi.resetModules();
+  });
+
+  it("reports an invalid config file with a readable error", async () => {
+    vi.resetModules();
+    vi.doMock("../../chronos-config.json", () => ({
+      default: { people: [{ name: "Person A", color: "green" }] },
+    }));
+
+    await expect(import("@utils/config")).rejects.toThrow(
+      "Invalid chronos-config.json: people.0.color: ",
     );
   });
 });
