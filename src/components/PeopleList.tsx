@@ -1,12 +1,16 @@
 import type { Person } from "@app-types/config";
-import { periods } from "@app-types/data";
-import { Badge } from "@components/ui/Badge";
+import { Skeleton } from "@components/ui/Skeleton";
 import {
-  formatAllDayReason,
+  IconUserCheck,
+  IconUserX,
+  type Icon,
+} from "@tabler/icons-react";
+import {
   formatReason,
-  type DayBreakdown,
+  type AbsenceReason,
+  type PeriodAttendance,
 } from "@utils/attendance";
-import { getReadableTextColor } from "@utils/ui";
+import { getCapacityLevelColor, getReadableTextColor } from "@utils/ui";
 import { cn } from "cn";
 import { useId, type ReactNode } from "react";
 
@@ -56,7 +60,7 @@ const PeopleGrid = ({
       "grid gap-x-4 gap-y-3",
       hasDetails
         ? "grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]"
-        : "grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]",
+        : "grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]",
     )}
   >
     {children}
@@ -66,98 +70,134 @@ const PeopleGrid = ({
 const PeopleSection = ({
   title,
   count,
+  countClassName = "text-muted-foreground",
+  icon: SectionIcon,
   hasDetails,
   children,
 }: {
   title: string;
-  count: number;
+  // Left out while loading, which shows a placeholder instead.
+  count?: number;
+  countClassName?: string;
+  icon: Icon;
   hasDetails?: boolean;
   children: ReactNode;
 }) => {
   const id = useId();
 
   return (
-    <section aria-labelledby={id}>
-      <h3 id={id} className="mb-3 font-semibold">
-        {title}{" "}
-        <span className="font-normal text-muted-foreground">{count}</span>
-      </h3>
-      <PeopleGrid hasDetails={hasDetails}>{children}</PeopleGrid>
+    <section
+      aria-labelledby={id}
+      className="relative overflow-hidden rounded-2xl border bg-card p-4 sm:p-5"
+    >
+      <SectionIcon
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-6 -right-4 size-36 -rotate-10 opacity-5"
+        stroke={2}
+      />
+      {/* Positioned, so that the text stays above the icon. */}
+      <div className="relative">
+        <h3
+          id={id}
+          className="mb-4 flex items-baseline gap-2 text-lg font-semibold"
+        >
+          {title}{" "}
+          {count === undefined ? (
+            <Skeleton className="h-5 w-6 self-center bg-foreground/10" />
+          ) : (
+            <span className={countClassName}>{count}</span>
+          )}
+        </h3>
+        <PeopleGrid hasDetails={hasDetails}>{children}</PeopleGrid>
+      </div>
     </section>
   );
 };
 
-export const PeopleList = ({ breakdown }: { breakdown: DayBreakdown }) => {
-  const { inAllDay, halfDay, outAllDay } = breakdown;
+const Reason = ({ reason }: { reason: AbsenceReason }) => (
+  <p className="text-sm wrap-anywhere text-muted-foreground">
+    {formatReason(reason)}
+  </p>
+);
 
-  return (
-    <div className="space-y-7">
-      {inAllDay.length === 0 && halfDay.length === 0 && (
-        <p>Weird leh, no one's in</p>
-      )}
-      {inAllDay.length > 0 && (
-        <PeopleSection title="In all day" count={inAllDay.length}>
-          {inAllDay.map((person) => (
-            <PersonRow key={person.name} person={person} />
-          ))}
-        </PeopleSection>
-      )}
-      {halfDay.length > 0 && (
-        <PeopleSection
-          title="In for half the day"
-          count={halfDay.length}
-          hasDetails
-        >
-          {halfDay.map((person) => (
-            <PersonRow key={person.name} person={person}>
-              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                {periods.map((period) => (
-                  <Badge
-                    key={period}
-                    variant={period === person.periodOut ? "outline" : "secondary"}
-                    className={
-                      period === person.periodOut
-                        ? "text-muted-foreground"
-                        : undefined
-                    }
-                  >
-                    {period} {period === person.periodOut ? "out" : "in"}
-                  </Badge>
-                ))}
-                <span className="text-sm wrap-anywhere text-muted-foreground">
-                  {formatReason(person.reason)}
-                </span>
-              </p>
-            </PersonRow>
-          ))}
-        </PeopleSection>
-      )}
-      {outAllDay.length > 0 ? (
-        <PeopleSection title="Out all day" count={outAllDay.length} hasDetails>
-          {outAllDay.map((person) => (
-            <PersonRow key={person.name} person={person}>
-              <p className="text-sm wrap-anywhere text-muted-foreground">
-                {formatAllDayReason(person.reasons)}
-              </p>
-            </PersonRow>
-          ))}
-        </PeopleSection>
-      ) : (
-        halfDay.length === 0 && (
-          <p className="text-muted-foreground">Everyone in liao</p>
-        )
-      )}
-    </div>
-  );
-};
+export const PeopleList = ({
+  attendance: { peopleIn, peopleOut },
+}: {
+  attendance: PeriodAttendance;
+}) => (
+  <div className="space-y-4">
+    {peopleIn.length > 0 ? (
+      <PeopleSection
+        title="In"
+        count={peopleIn.length}
+        countClassName={
+          getCapacityLevelColor(
+            "text",
+            peopleIn.length,
+            peopleIn.length + peopleOut.length,
+          ) ?? undefined
+        }
+        icon={IconUserCheck}
+      >
+        {peopleIn.map((person) => (
+          <PersonRow key={person.name} person={person} />
+        ))}
+      </PeopleSection>
+    ) : (
+      <p>Weird leh, no one's in</p>
+    )}
+    {peopleOut.length > 0 ? (
+      <PeopleSection
+        title="Out"
+        count={peopleOut.length}
+        icon={IconUserX}
+        hasDetails
+      >
+        {peopleOut.map((person) => (
+          <PersonRow key={person.name} person={person}>
+            {person.reason && <Reason reason={person.reason} />}
+          </PersonRow>
+        ))}
+      </PeopleSection>
+    ) : (
+      <p className="text-muted-foreground">Everyone in liao</p>
+    )}
+  </div>
+);
 
-// Names only, for when it is not yet known who is in.
-export const PendingPeopleList = ({ people }: { people: Person[] }) => (
-  <div className="text-muted-foreground">
-    <PeopleGrid>
-      {people.map((person) => (
-        <PersonRow key={person.name} person={person} />
-      ))}
-    </PeopleGrid>
+// Varied, so that the placeholders read as names rather than a block.
+const skeletonNameWidths = ["w-20", "w-24", "w-16"];
+
+const SkeletonRows = ({
+  count,
+  hasDetails = false,
+}: {
+  count: number;
+  hasDetails?: boolean;
+}) =>
+  Array.from({ length: count }, (_, index) => (
+    <li key={index} className={cn("flex gap-2.5", hasDetails && "h-10.5")}>
+      <Skeleton className="size-8 shrink-0 rounded-full bg-foreground/10" />
+      <div className="flex flex-col justify-center gap-1.5">
+        <Skeleton
+          className={cn(
+            "h-4 bg-foreground/10",
+            skeletonNameWidths[index % skeletonNameWidths.length],
+          )}
+        />
+        {hasDetails && <Skeleton className="h-3.5 w-28 bg-foreground/10" />}
+      </div>
+    </li>
+  ));
+
+// Hidden from screen readers, as the day's status already says it is loading.
+export const PeopleListSkeleton = () => (
+  <div aria-hidden="true" className="space-y-4">
+    <PeopleSection title="In" icon={IconUserCheck}>
+      <SkeletonRows count={6} />
+    </PeopleSection>
+    <PeopleSection title="Out" icon={IconUserX} hasDetails>
+      <SkeletonRows count={2} hasDetails />
+    </PeopleSection>
   </div>
 );

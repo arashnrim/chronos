@@ -3,10 +3,10 @@ import { DayCounts, getDayCountLabel } from "@components/DayCounts";
 import { PeopleList } from "@components/PeopleList";
 import { SelectedDateBreakdown } from "@components/SelectedDateBreakdown";
 import AttendanceContext from "@contexts/AttendanceContext";
-import type { DayBreakdown } from "@utils/attendance";
+import type { PeriodAttendance } from "@utils/attendance";
 import type { ActiveTab } from "@utils/ui";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const people = ["Alex", "Blair", "Casey", "Devon"].map((name) => ({
   name,
@@ -36,11 +36,9 @@ const data: CalendarData = {
 
 const getText = (html: string) => html.replace(/<[^>]*>/g, "");
 
-const renderList = (breakdown: Partial<DayBreakdown>) =>
+const renderList = (attendance: Partial<PeriodAttendance>) =>
   renderToStaticMarkup(
-    <PeopleList
-      breakdown={{ inAllDay: [], halfDay: [], outAllDay: [], ...breakdown }}
-    />,
+    <PeopleList attendance={{ peopleIn: [], peopleOut: [], ...attendance }} />,
   );
 
 const renderDay = (
@@ -59,41 +57,39 @@ const renderDay = (
   );
 
 describe("PeopleList", () => {
-  it("lists people who are in before half-days and people who are out", () => {
-    const text = getText(
+  it("lists people who are in, then people who are out with reasons", () => {
+    expect(
+      getText(
+        renderList({ peopleIn: [alex, blair], peopleOut: [{ ...casey, reason }] }),
+      ),
+    ).toMatch(/^In 2.*Alex.*Blair.*Out 1.*Casey.*Annual Leave$/);
+  });
+
+  it.each([
+    [1, "text-red-700"],
+    [2, "text-amber-700"],
+    [4, "text-green-700"],
+  ])("colours %i of 4 in by capacity", (count, colour) => {
+    expect(
       renderList({
-        inAllDay: [alex],
-        halfDay: [{ ...blair, periodOut: "PM", reason }],
-        outAllDay: [{ ...casey, reasons: { AM: reason, PM: reason } }],
+        peopleIn: people.slice(0, count),
+        peopleOut: people.slice(count).map((person) => ({ ...person, reason })),
       }),
-    );
-    expect(text).toMatch(
-      /In all day 1.*Alex.*In for half the day 1.*Blair.*AM in.*PM out.*Annual Leave.*Out all day 1.*Casey.*Annual Leave/,
-    );
+    ).toContain(colour);
   });
 
   it("says so when everyone is in or no one is", () => {
-    expect(getText(renderList({ inAllDay: people }))).toContain(
-      "Everyone in liao",
-    );
-    const noOneIn = getText(
-      renderList({ outAllDay: [{ ...alex, reasons: { AM: reason, PM: reason } }] }),
-    );
+    const allIn = getText(renderList({ peopleIn: people }));
+    expect(allIn).toContain("Everyone in liao");
+    expect(allIn).not.toContain("no one&#x27;s in");
+    const noOneIn = getText(renderList({ peopleOut: [{ ...alex, reason }] }));
     expect(noOneIn).toContain("no one&#x27;s in");
     expect(noOneIn).not.toContain("Everyone in liao");
   });
 
-  it("does not claim that everyone or no one is in on a half-day", () => {
-    const text = getText(
-      renderList({ halfDay: [{ ...alex, periodOut: "AM", reason }] }),
-    );
-    expect(text).not.toContain("Everyone in liao");
-    expect(text).not.toContain("no one&#x27;s in");
-  });
-
   it("shows initials in readable text on the person's own colour", () => {
     expect(
-      renderList({ inAllDay: [{ ...alex, color: "#000080" }] }),
+      renderList({ peopleIn: [{ ...alex, color: "#000080" }] }),
     ).toContain("background-color:#000080;color:#ffffff");
   });
 });
@@ -101,6 +97,27 @@ describe("PeopleList", () => {
 describe("SelectedDateBreakdown", () => {
   const loadedDate = new Date(2026, 10, 26);
   const unloadedDate = new Date(2026, 11, 1);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 26, 9));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // Alex is on leave for the morning only.
+  it.each([
+    [9, "AM", /In 3.*Out 1.*Alex.*Annual Leave/],
+    [12, "PM", /In 4.*Alex.*Everyone in liao/],
+  ])("opens at hour %i on the %s tab", (hour, period, expected) => {
+    vi.setSystemTime(new Date(2026, 10, 26, hour));
+    const html = renderDay(loadedDate);
+    const selected = html.match(/<button[^>]*aria-selected="true".*?<\/button>/);
+    expect(getText(selected?.[0] ?? "")).toContain(period);
+    expect(getText(html)).toMatch(expected);
+    expect(html.includes("Annual Leave")).toBe(period === "AM");
+  });
 
   it("summarises both periods", () => {
     expect(getText(renderDay(loadedDate))).toContain("AM 3 of 4 in, PM 4 of 4 in");
@@ -112,17 +129,19 @@ describe("SelectedDateBreakdown", () => {
     expect(text).not.toContain("Blair");
   });
 
-  it("keeps names but claims no attendance while another month loads", () => {
-    const text = getText(
-      renderDay(unloadedDate, { state: { status: "loading" } }),
-    );
-    expect(text).toContain("Alex");
+  it("shows placeholder cards but claims no attendance while loading", () => {
+    const html = renderDay(unloadedDate, { state: { status: "loading" } });
+    const text = getText(html);
     expect(text).toContain("Checking who&#x27;s in");
-    expect(text).not.toMatch(/of 4 in|In all day/);
+    expect(text).toMatch(/In\s*Out\s*$/);
+    expect(text).not.toMatch(/Alex|of 4 in|Everyone in|no one/);
+    expect(html).toContain('data-slot="skeleton"');
   });
 
   it("shows no names when the month failed to load", () => {
-    const text = getText(renderDay(unloadedDate, { state: { status: "error" } }));
+    const html = renderDay(unloadedDate, { state: { status: "error" } });
+    const text = getText(html);
+    expect(html).not.toContain('data-slot="skeleton"');
     expect(text).toContain("attendance didn&#x27;t load");
     expect(text).not.toContain("Alex");
   });

@@ -1,9 +1,7 @@
 import type { Event } from "@app-types/data";
 import {
-  formatAllDayReason,
   formatReason,
   getAttendanceForDate,
-  getDayBreakdown,
   getLoadedAttendance,
 } from "@utils/attendance";
 import {
@@ -520,56 +518,23 @@ describe("loaded attendance", () => {
   });
 });
 
-describe("day breakdown", () => {
-  const casey = { name: "Casey", color: "#abcdef", groups: [] };
-  const devon = { name: "Devon", color: "#fedcba", groups: [] };
-  const everyone = [...people, casey, devon];
+describe("absence reasons", () => {
   const off = { code: "OFF", label: "Off", priority: 1, showSubject: false };
-  const getBreakdown = (events: Event[]) =>
-    getDayBreakdown(
-      everyone,
-      getAttendanceForDate(
-        new Date(2026, 10, 26),
-        everyone,
-        events,
-        "Asia/Singapore",
-      ),
+
+  it("gives each period its own reason", () => {
+    const { AM, PM } = getAttendanceForDate(
+      new Date(2026, 10, 26),
+      people,
+      [
+        event({ absencePeriod: "AM" }),
+        event({ absencePeriod: "PM", type: off }),
+      ],
+      "Asia/Singapore",
     );
-
-  it("puts each person in one section with their reasons", () => {
-    const [alex, blair] = people;
-    expect(
-      getBreakdown([
-        event(),
-        event({ people: [casey], absencePeriod: "AM" }),
-        event({ people: [devon], absencePeriod: "PM", type: off }),
-      ]),
-    ).toEqual({
-      inAllDay: [blair],
-      halfDay: [
-        { ...casey, periodOut: "AM", reason: reasonEvent() },
-        { ...devon, periodOut: "PM", reason: reasonEvent({ type: off }) },
-      ],
-      outAllDay: [
-        { ...alex, reasons: { AM: reasonEvent(), PM: reasonEvent() } },
-      ],
-    });
-  });
-
-  it("keeps both reasons when someone is out for different ones", () => {
-    const { halfDay, outAllDay } = getBreakdown([
-      event({ absencePeriod: "AM" }),
-      event({ absencePeriod: "PM", type: off }),
+    expect(AM.peopleOut).toEqual([{ ...people[0], reason: reasonEvent() }]);
+    expect(PM.peopleOut).toEqual([
+      { ...people[0], reason: reasonEvent({ type: off }) },
     ]);
-    expect(halfDay).toEqual([]);
-    expect(formatAllDayReason(outAllDay[0].reasons)).toBe(
-      "AM: Annual Leave, PM: Off",
-    );
-  });
-
-  it("gives a shared reason once", () => {
-    const { outAllDay } = getBreakdown([event()]);
-    expect(formatAllDayReason(outAllDay[0].reasons)).toBe("Annual Leave");
   });
 
   it("adds the subject only where the event type asks for it", () => {

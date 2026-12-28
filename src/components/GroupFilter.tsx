@@ -1,37 +1,50 @@
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@components/ui/Select";
 import { Tabs, TabsList, TabsTrigger } from "@components/ui/Tabs";
 import { useAttendanceContext } from "@contexts/AttendanceContext";
-import { IconChevronDown } from "@tabler/icons-react";
 
-// One row of pills where there is room, and a native dropdown everywhere else,
+// One row of pills where there is room, and a dropdown everywhere else,
 // so that long group names never push people off the first screen.
 export const GroupFilter = () => {
   const { data, activeTab, setActiveTab } = useAttendanceContext();
   const groups = data?.groups ?? [];
   const value = activeTab === "all" ? "all" : activeTab.id;
-  const selectGroup = (id: string) =>
+  const options = [
+    { value: "all", label: "All groups" },
+    ...groups.map(({ id, name }) => ({ value: id, label: name })),
+  ];
+  const selectGroup = (id: string | null) =>
     setActiveTab(groups.find((group) => group.id === id) ?? "all");
 
   return (
     <>
-      <div className="relative min-w-0 flex-1 sm:max-w-xs lg:hidden">
-        <select
+      <Select items={options} value={value} onValueChange={selectGroup}>
+        <SelectTrigger
           aria-label="Group"
-          value={value}
-          onChange={(event) => selectGroup(event.target.value)}
-          className="h-11 w-full cursor-pointer appearance-none truncate rounded-4xl border bg-background pr-10 pl-4 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+          className="min-w-0 flex-1 border-border bg-background px-4 text-base data-[size=default]:h-11 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate sm:max-w-xs lg:hidden"
         >
-          <option value="all">All groups</option>
-          {groups.map((group) => (
-            <option key={group.id} value={group.id}>
-              {group.name}
-            </option>
-          ))}
-        </select>
-        <IconChevronDown
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-      </div>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent alignItemWithTrigger={false} className="lg:hidden">
+          <SelectGroup>
+            {options.map((option) => (
+              <SelectItem
+                key={option.value}
+                value={option.value}
+                className="min-h-11 text-base *:whitespace-normal"
+              >
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
       <Tabs
         className="min-w-0 max-lg:hidden"
         value={value}
