@@ -108,8 +108,12 @@ export const PeopleList = ({
                 <div className="flex items-center gap-2">
                   <p className="break-words font-semibold">{person.name}</p>
                   <div className="flex flex-wrap gap-1">
-                    {person.groups.map((group) => (
-                      <Badge variant="outline" className="text-xs">
+                    {person.groups.map((group, index) => (
+                      <Badge
+                        key={`${index}-${group}`}
+                        variant="outline"
+                        className="text-xs"
+                      >
                         {group}
                       </Badge>
                     ))}

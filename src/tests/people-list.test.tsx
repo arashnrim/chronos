@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import AttendanceContext from "@contexts/AttendanceContext";
 import { PeopleList } from "@components/PeopleList";
@@ -39,4 +39,23 @@ describe("PeopleList capacity colour", () => {
     const html = renderList(0, 0);
     expect(html).not.toMatch(/text-(red|orange|green)-[0-9]+/);
   });
+});
+
+it("renders repeated groups without React key warnings", () => {
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const html = renderToStaticMarkup(
+      <AttendanceContext.Provider value={{ state: { status: "ready", data }, activeTab: "all", setActiveTab: () => {} }}>
+        <PeopleList
+          variant="in"
+          people={[{ name: "Person A", color: "#123456", groups: ["Ops", "Ops"] }]}
+          groupTotal={1}
+        />
+      </AttendanceContext.Provider>,
+    );
+    expect(html.match(/Ops/g)).toHaveLength(2);
+    expect(consoleError).not.toHaveBeenCalled();
+  } finally {
+    consoleError.mockRestore();
+  }
 });
