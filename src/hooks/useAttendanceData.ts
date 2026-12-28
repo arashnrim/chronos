@@ -1,25 +1,45 @@
-import type { LoadState } from "@app-types/data";
+import type { CalendarData, Event, LoadState } from "@app-types/data";
+import { getMonthsToLoad } from "@utils/dateTime";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const getMonthKey = (date: Date) => {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-};
-
-export const useAttendanceData = (month: Date) => {
+export const useAttendanceData = (selected: Date) => {
   const [loadCount, setLoadCount] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  const monthKey = getMonthKey(month);
+  const [data, setData] = useState<CalendarData | null>(null);
+  const monthsKey = getMonthsToLoad(selected).join();
   // Set from a successful sign-in until the API next answers.
   const hasJustSignedIn = useRef(false);
 
   useEffect(() => {
+    const months = monthsKey.split(",");
+    if (data && months.every((month) => data.eventsByMonth[month])) {
+      setState({ status: "ready" });
+      return;
+    }
+
     const controller = new AbortController();
     setState((current) =>
       current.status === "loading" ? current : { status: "loading" },
     );
+    // People and groups stay on screen. Months that are no longer needed are
+    // dropped, so that returning to one loads it afresh.
+    setData(
+      (current) =>
+        current && {
+          ...current,
+          eventsByMonth: Object.fromEntries(
+            Object.entries(current.eventsByMonth).filter(([month]) =>
+              months.includes(month),
+            ),
+          ),
+        },
+    );
 
     const load = async () => {
-      const urls = ["/api/people", `/api/events?month=${monthKey}`];
+      const urls = [
+        "/api/people",
+        ...months.map((month) => `/api/events?month=${month}`),
+      ];
       const responses = await Promise.all(
         urls.map((url) =>
           fetch(url, {
@@ -32,31 +52,38 @@ export const useAttendanceData = (month: Date) => {
       const cookiesBlocked = hasJustSignedIn.current;
       hasJustSignedIn.current = false;
       if (responses.some((response) => response.status === 401)) {
+        setData(null);
         setState({ status: "unauthorized", cookiesBlocked });
         return;
       }
-      if (responses.some((response) => !response.ok))
+      // Only the selected date's month, which comes first, is essential. Another
+      // month only fills in the rest of the week, so its days are left blank.
+      const [peopleResponse, monthResponse] = responses;
+      if (!peopleResponse.ok || !monthResponse.ok)
         throw new Error("Could not load attendance");
-      const [peopleResponse, ...eventResponses] = await Promise.all(
-        responses.map((response) => response.json()),
+      const [peopleBody, ...eventBodies] = await Promise.all(
+        responses.map((response) => (response.ok ? response.json() : null)),
       );
-      const timeZone = eventResponses[0]?.timeZone;
+      const timeZone = eventBodies[0]?.timeZone;
       if (
         typeof timeZone !== "string" ||
-        eventResponses.some((response) => response.timeZone !== timeZone)
+        eventBodies.some((body) => body && body.timeZone !== timeZone)
       ) {
         throw new Error("Calendar timezone is unavailable or inconsistent");
       }
       if (!controller.signal.aborted) {
-        setState({
-          status: "ready",
-          data: {
-            people: peopleResponse.people,
-            groups: peopleResponse.groups,
-            events: eventResponses.flatMap((response) => response.events),
-            timeZone,
-          },
+        const eventsByMonth: Record<string, Event[]> = {};
+        for (const [index, month] of months.entries()) {
+          const body = eventBodies[index];
+          if (body) eventsByMonth[month] = body.events;
+        }
+        setData({
+          people: peopleBody.people,
+          groups: peopleBody.groups,
+          eventsByMonth,
+          timeZone,
         });
+        setState({ status: "ready" });
       }
     };
 
@@ -64,7 +91,8 @@ export const useAttendanceData = (month: Date) => {
       if (!controller.signal.aborted) setState({ status: "error" });
     });
     return () => controller.abort();
-  }, [monthKey, loadCount]);
+    // `data` is only read to skip loading months that are already on screen.
+  }, [monthsKey, loadCount]);
 
   const retry = useCallback(() => {
     setState({ status: "loading", isRetry: true });
@@ -76,5 +104,5 @@ export const useAttendanceData = (month: Date) => {
     setLoadCount((value) => value + 1);
   }, []);
 
-  return { state, retry, loadAfterSignIn };
+  return { state, data, retry, loadAfterSignIn };
 };

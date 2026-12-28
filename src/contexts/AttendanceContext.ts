@@ -9,7 +9,8 @@ import {
 
 type AttendanceContextValue = {
   state: LoadState;
-  data?: CalendarData;
+  // Kept while another month loads, so it can lack events for the shown dates.
+  data: CalendarData | null;
   activeTab: ActiveTab;
   setActiveTab: Dispatch<SetStateAction<ActiveTab>>;
 };

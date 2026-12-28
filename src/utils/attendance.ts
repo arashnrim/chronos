@@ -1,7 +1,7 @@
 import type { Person } from "@app-types/config";
-import type { Event, Period } from "@app-types/data";
+import type { CalendarData, Event, Period } from "@app-types/data";
 import { periods } from "@app-types/data";
-import { convertDateTimeToUTC } from "@utils/dateTime";
+import { convertDateTimeToUTC, formatDate } from "@utils/dateTime";
 
 export type AbsenceReason = Pick<Event, "type" | "subject">;
 export type PersonAttendance = Person & { reason?: AbsenceReason };
@@ -10,6 +10,16 @@ export type PeriodAttendance = {
   peopleOut: PersonAttendance[];
 };
 export type Attendance = Record<Period, PeriodAttendance>;
+export type HalfDayPerson = Person & {
+  periodOut: Period;
+  reason: AbsenceReason;
+};
+export type AbsentPerson = Person & { reasons: Record<Period, AbsenceReason> };
+export type DayBreakdown = {
+  inAllDay: Person[];
+  halfDay: HalfDayPerson[];
+  outAllDay: AbsentPerson[];
+};
 
 type Interval = { start: Date; end: Date };
 type ParsedEvent = Interval & { allDay: boolean };
@@ -169,4 +179,59 @@ export const getAttendanceForDate = (
       .map(({ event }) => event);
     return splitPeople(people, resolveReasons(active));
   });
+};
+
+// Returns null when the date's month has not been loaded, so that missing data
+// is never mistaken for everyone being in.
+export const getLoadedAttendance = (
+  date: Date,
+  people: readonly Person[],
+  data: CalendarData | null,
+): Attendance | null => {
+  const events = data?.eventsByMonth[formatDate(date, "month")];
+  return data && events
+    ? getAttendanceForDate(date, people, events, data.timeZone)
+    : null;
+};
+
+// Combines both periods into one entry per person, keeping the order of `people`.
+export const getDayBreakdown = (
+  people: readonly Person[],
+  attendance: Attendance,
+): DayBreakdown => {
+  // People are keyed by name, which the config enforces as unique.
+  const reasons = byPeriod(
+    (period) =>
+      new Map(
+        attendance[period].peopleOut.map(({ name, reason }) => [name, reason]),
+      ),
+  );
+  const breakdown: DayBreakdown = { inAllDay: [], halfDay: [], outAllDay: [] };
+
+  for (const person of people) {
+    const AM = reasons.AM.get(person.name);
+    const PM = reasons.PM.get(person.name);
+    if (AM && PM) {
+      breakdown.outAllDay.push({ ...person, reasons: { AM, PM } });
+    } else if (AM) {
+      breakdown.halfDay.push({ ...person, periodOut: "AM", reason: AM });
+    } else if (PM) {
+      breakdown.halfDay.push({ ...person, periodOut: "PM", reason: PM });
+    } else {
+      breakdown.inAllDay.push(person);
+    }
+  }
+  return breakdown;
+};
+
+export const formatReason = ({ type, subject }: AbsenceReason): string => {
+  const label = type?.label ?? "Reason unavailable";
+  return type?.showSubject && subject ? `${label} (${subject})` : label;
+};
+
+export const formatAllDayReason = (
+  reasons: Record<Period, AbsenceReason>,
+): string => {
+  const [AM, PM] = periods.map((period) => formatReason(reasons[period]));
+  return AM === PM ? AM : `AM: ${AM}, PM: ${PM}`;
 };

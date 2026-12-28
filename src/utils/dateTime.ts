@@ -140,6 +140,51 @@ export const getNextWeekday = (date: Date): Date => {
   return weekday;
 };
 
+// The Monday to Friday of the week that `date` falls in, with weeks starting on
+// a Monday.
+export const getWeekdays = (date: Date): Date[] => {
+  const daysSinceMonday = (date.getDay() + 6) % 7;
+  return Array.from(
+    { length: 5 },
+    (_, index) =>
+      new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate() - daysSinceMonday + index,
+      ),
+  );
+};
+
+// Moves to the same weekday of the next or previous week. Previous months cannot
+// be loaded, so the first available weekday is used where a week straddles one,
+// and null is returned when the whole week is out of reach.
+export const getDateInAdjacentWeek = (
+  date: Date,
+  direction: 1 | -1,
+  now = new Date(),
+): Date | null => {
+  const weekdays = getWeekdays(
+    new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate() + direction * 7,
+    ),
+  );
+  const target = weekdays[Math.min((date.getDay() + 6) % 7, 4)];
+  const isAvailable = (day: Date) =>
+    !isCalendarMonthInPast(day, undefined, now);
+  return isAvailable(target) ? target : (weekdays.find(isAvailable) ?? null);
+};
+
+// The months needed to show a date and the rest of its week, with the date's own
+// month first. Previous months are left out because the API rejects them.
+export const getMonthsToLoad = (date: Date, now = new Date()): string[] => {
+  const otherMonths = getWeekdays(date)
+    .filter((day) => !isCalendarMonthInPast(day, undefined, now))
+    .map((day) => formatDate(day, "month"));
+  return [...new Set([formatDate(date, "month"), ...otherMonths])];
+};
+
 // Picks today for the current month and the first weekday for any other. When
 // the next weekday would leave the month, the last weekday is used instead.
 export const getDefaultDateForMonth = (

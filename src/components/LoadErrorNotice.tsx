@@ -8,7 +8,7 @@ export const LoadErrorNotice = ({
   isRetrying: boolean;
   onRetry: () => void;
 }) => (
-  <div className="flex min-w-0 flex-1 items-center gap-3">
+  <div className="mb-3 flex items-center gap-3">
     {/* The text changes during a retry, so a repeated failure is announced. */}
     <p
       role="alert"
@@ -20,7 +20,7 @@ export const LoadErrorNotice = ({
     </p>
     <Button
       variant="outline"
-      size="sm"
+      className="h-11 px-4 lg:h-9"
       onClick={onRetry}
       disabled={isRetrying}
       focusableWhenDisabled

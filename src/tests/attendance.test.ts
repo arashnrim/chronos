@@ -1,9 +1,19 @@
 import type { Event } from "@app-types/data";
-import { getAttendanceForDate } from "@utils/attendance";
 import {
+  formatAllDayReason,
+  formatReason,
+  getAttendanceForDate,
+  getDayBreakdown,
+  getLoadedAttendance,
+} from "@utils/attendance";
+import {
+  formatDate,
   getDateFromParams,
+  getDateInAdjacentWeek,
   getDefaultDateForMonth,
+  getMonthsToLoad,
   getNextWeekday,
+  getWeekdays,
   isCalendarMonthInPast,
   parseFullDate,
 } from "@utils/dateTime";
@@ -438,6 +448,137 @@ describe("period attendance", () => {
     ]);
     expect(attendance.AM.peopleIn).toEqual([people[1]]);
     expect(attendance.PM.peopleIn).toEqual([people[1]]);
+  });
+});
+
+describe("weeks", () => {
+  const format = (date: Date | null) => date && formatDate(date, "date");
+
+  it.each([
+    ["a Monday", new Date(2026, 11, 28)],
+    ["a Friday in the next month", new Date(2027, 0, 1)],
+    ["a Sunday", new Date(2027, 0, 3)],
+  ])("lists Monday to Friday for %s", (_, date) => {
+    expect(getWeekdays(date).map(format)).toEqual([
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+    ]);
+  });
+
+  it.each([
+    ["the same weekday next week", [2026, 11, 28], 1, "2027-01-04"],
+    ["the same weekday last week", [2026, 11, 28], -1, "2026-12-21"],
+    ["a weekday from a weekend", [2026, 11, 26], 1, "2027-01-01"],
+    ["the first available day of a straddling week", [2026, 11, 7], -1, "2026-12-01"],
+    ["nothing when the whole week is in a previous month", [2026, 11, 1], -1, null],
+  ] as const)("moves to %s", (_, [year, month, day], direction, expected) => {
+    expect(
+      format(
+        getDateInAdjacentWeek(
+          new Date(year, month, day),
+          direction,
+          new Date(2026, 11, 28),
+        ),
+      ),
+    ).toBe(expected);
+  });
+
+  it.each([
+    ["one month mid-month", [2026, 11, 16], ["2026-12"]],
+    ["both months when the week ends in the next", [2026, 11, 28], ["2026-12", "2027-01"]],
+    ["the selected month first", [2027, 0, 1], ["2027-01", "2026-12"]],
+    ["no previous month", [2026, 11, 1], ["2026-12"]],
+    ["the month of a weekend date", [2027, 0, 31], ["2027-01"]],
+  ])("loads %s", (_, [year, month, day], expected) => {
+    expect(
+      getMonthsToLoad(new Date(year, month, day), new Date(2026, 11, 28)),
+    ).toEqual(expected);
+  });
+});
+
+describe("loaded attendance", () => {
+  const data = {
+    people,
+    groups: [],
+    eventsByMonth: { "2026-11": [event()], "2026-12": [] },
+    timeZone: "Asia/Singapore",
+  };
+
+  it("returns attendance for a loaded month, even without events", () => {
+    const november = getLoadedAttendance(new Date(2026, 10, 26), people, data);
+    expect(november?.AM.peopleIn).toEqual([people[1]]);
+    const december = getLoadedAttendance(new Date(2026, 11, 1), people, data);
+    expect(december?.AM.peopleIn).toEqual(people);
+  });
+
+  it("returns null rather than everyone in for a month that is not loaded", () => {
+    expect(getLoadedAttendance(new Date(2027, 0, 1), people, data)).toBeNull();
+    expect(getLoadedAttendance(new Date(2026, 10, 26), people, null)).toBeNull();
+  });
+});
+
+describe("day breakdown", () => {
+  const casey = { name: "Casey", color: "#abcdef", groups: [] };
+  const devon = { name: "Devon", color: "#fedcba", groups: [] };
+  const everyone = [...people, casey, devon];
+  const off = { code: "OFF", label: "Off", priority: 1, showSubject: false };
+  const getBreakdown = (events: Event[]) =>
+    getDayBreakdown(
+      everyone,
+      getAttendanceForDate(
+        new Date(2026, 10, 26),
+        everyone,
+        events,
+        "Asia/Singapore",
+      ),
+    );
+
+  it("puts each person in one section with their reasons", () => {
+    const [alex, blair] = people;
+    expect(
+      getBreakdown([
+        event(),
+        event({ people: [casey], absencePeriod: "AM" }),
+        event({ people: [devon], absencePeriod: "PM", type: off }),
+      ]),
+    ).toEqual({
+      inAllDay: [blair],
+      halfDay: [
+        { ...casey, periodOut: "AM", reason: reasonEvent() },
+        { ...devon, periodOut: "PM", reason: reasonEvent({ type: off }) },
+      ],
+      outAllDay: [
+        { ...alex, reasons: { AM: reasonEvent(), PM: reasonEvent() } },
+      ],
+    });
+  });
+
+  it("keeps both reasons when someone is out for different ones", () => {
+    const { halfDay, outAllDay } = getBreakdown([
+      event({ absencePeriod: "AM" }),
+      event({ absencePeriod: "PM", type: off }),
+    ]);
+    expect(halfDay).toEqual([]);
+    expect(formatAllDayReason(outAllDay[0].reasons)).toBe(
+      "AM: Annual Leave, PM: Off",
+    );
+  });
+
+  it("gives a shared reason once", () => {
+    const { outAllDay } = getBreakdown([event()]);
+    expect(formatAllDayReason(outAllDay[0].reasons)).toBe("Annual Leave");
+  });
+
+  it("adds the subject only where the event type asks for it", () => {
+    const subject = "Team lunch";
+    expect(formatReason({ type: off, subject })).toBe("Off");
+    expect(formatReason({ type: { ...off, showSubject: true }, subject })).toBe(
+      "Off (Team lunch)",
+    );
+    expect(formatReason({ type: null, subject })).toBe("Reason unavailable");
   });
 });
 

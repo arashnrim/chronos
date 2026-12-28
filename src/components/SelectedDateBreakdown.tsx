@@ -1,130 +1,93 @@
-import { type Period } from "@app-types/data";
-import { PeopleList, PeopleListLoading } from "@components/PeopleList";
-import { Tabs, TabsList, TabsTrigger } from "@components/ui/Tabs";
+import { periods } from "@app-types/data";
+import { PeopleList, PendingPeopleList } from "@components/PeopleList";
+import { Skeleton } from "@components/ui/Skeleton";
 import { useAttendanceContext } from "@contexts/AttendanceContext";
-import { getAttendanceForDate } from "@utils/attendance";
-import { useState } from "react";
+import { getDayBreakdown, getLoadedAttendance } from "@utils/attendance";
+import { filterByGroup, getCapacityLevelColor } from "@utils/ui";
+import { useLayoutEffect, useRef, useState } from "react";
 
 export const SelectedDateBreakdown = ({
   selectedDate,
 }: {
   selectedDate: Date;
 }) => {
-  const { state, data, activeTab, setActiveTab } = useAttendanceContext();
-  const [selectedPeriod, setSelectedPeriod] = useState<Period>(() =>
-    new Date().getHours() >= 12 ? "PM" : "AM",
-  );
-  const attendance = data
-    ? getAttendanceForDate(
-        selectedDate,
-        data.people,
-        data.events,
-        data.timeZone,
-      )
-    : null;
-  const totalPeople = data
-    ? activeTab === "all"
-      ? data.people.length
-      : data.people.filter((person) => person.groups.includes(activeTab.name))
-          .length
-    : 0;
+  const { state, data, activeTab } = useAttendanceContext();
+  const people = filterByGroup(data?.people ?? [], activeTab);
+  const attendance = getLoadedAttendance(selectedDate, people, data);
+  const hasFailed =
+    state.status === "error" ||
+    (state.status === "loading" && state.isRetry === true);
+
+  // Holds the last known height until the new day is ready, so that a shorter
+  // page does not move the scroll position.
+  const listRef = useRef<HTMLDivElement>(null);
+  const [heldHeight, setHeldHeight] = useState(0);
+  useLayoutEffect(() => {
+    if (attendance && listRef.current) {
+      setHeldHeight(listRef.current.offsetHeight);
+    }
+  });
+
+  const date = selectedDate.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year:
+      selectedDate.getFullYear() === new Date().getFullYear()
+        ? undefined
+        : "numeric",
+  });
 
   return (
-    <section className="mt-8" aria-live="polite">
-      <h2 className="text-xl font-bold">
-        {selectedDate.toLocaleDateString(undefined, {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-          year: "numeric",
-        })}
+    <section className="min-w-0" aria-labelledby="selected-date">
+      <h2 id="selected-date" className="text-2xl font-bold">
+        {date}
       </h2>
-      <div className="mt-4 flex items-center flex-wrap gap-4">
-        <Tabs value={selectedPeriod} onValueChange={setSelectedPeriod}>
-          <TabsList>
-            <TabsTrigger value="AM">
-              AM{" "}
-              <span className="text-xs text-muted-foreground">
-                (before lunch)
-              </span>
-            </TabsTrigger>
-            <TabsTrigger value="PM">
-              PM{" "}
-              <span className="text-xs text-muted-foreground">
-                (after lunch)
-              </span>
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <Tabs
-          className="max-w-full"
-          value={activeTab === "all" ? "all" : activeTab.id}
-          onValueChange={(value) => {
-            if (value === "all") {
-              setActiveTab("all");
-              return;
-            }
-            const group = data?.groups.find(({ id }) => id === value);
-            if (group) setActiveTab(group);
-          }}
-        >
-          <TabsList className="h-auto! max-w-full flex-wrap justify-start rounded-2xl">
-            <TabsTrigger value="all" className="h-7 flex-none">
-              All
-            </TabsTrigger>
-            {data?.groups.map((group) => (
-              <TabsTrigger
-                key={group.id}
-                value={group.id}
-                className="h-auto min-h-7 max-w-full flex-none wrap-anywhere whitespace-normal"
-              >
-                {group.name}
-              </TabsTrigger>
+      {/* Only this summary is announced, not the whole list. */}
+      <p role="status" className="mt-1 text-muted-foreground">
+        <span className="sr-only">{date}: </span>
+        {attendance
+          ? people.length === 0
+            ? "No one's configured yet"
+            : periods.map((period, index) => {
+                const count = attendance[period].peopleIn.length;
+                return (
+                  <span key={period}>
+                    {index > 0 && ", "}
+                    {period}{" "}
+                    <span
+                      className={`font-semibold ${getCapacityLevelColor("text", count, people.length)}`}
+                    >
+                      {count}
+                    </span>{" "}
+                    of {people.length} in
+                  </span>
+                );
+              })
+          : hasFailed
+            ? "Don't know who's in yet, attendance didn't load"
+            : "Checking who's in, wait ah..."}
+      </p>
+      <div
+        ref={listRef}
+        aria-busy={!attendance && !hasFailed}
+        className="mt-6"
+        style={attendance ? undefined : { minHeight: heldHeight }}
+      >
+        {attendance ? (
+          people.length > 0 && (
+            <PeopleList breakdown={getDayBreakdown(people, attendance)} />
+          )
+        ) : hasFailed ? null : people.length > 0 ? (
+          <PendingPeopleList people={people} />
+        ) : (
+          <div aria-hidden="true" className="space-y-3">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-8 max-w-56" />
             ))}
-          </TabsList>
-        </Tabs>
-      </div>
-      {(state.status === "loading" || state.status === "unauthorized") && (
-        <div
-          key={selectedPeriod}
-          aria-labelledby={`period-${selectedPeriod}`}
-          className="mt-4 grid gap-6 lg:grid-cols-2"
-        >
-          <PeopleListLoading variant="in" />
-          <PeopleListLoading variant="out" />
-        </div>
-      )}
-      {state.status === "ready" && attendance && (
-        <>
-          {totalPeople === 0 && (
-            <p className="mt-4 text-sm text-muted-foreground">
-              No one's configured yet
-            </p>
-          )}
-          <div
-            key={selectedPeriod}
-            aria-labelledby={`period-${selectedPeriod}`}
-            className="mt-4 grid gap-6 lg:grid-cols-2"
-          >
-            <PeopleList
-              variant="in"
-              people={attendance[selectedPeriod].peopleIn.filter(
-                (person) =>
-                  activeTab === "all" || person.groups.includes(activeTab.name),
-              )}
-              groupTotal={totalPeople}
-            />
-            <PeopleList
-              variant="out"
-              people={attendance[selectedPeriod].peopleOut.filter(
-                (person) =>
-                  activeTab === "all" || person.groups.includes(activeTab.name),
-              )}
-              groupTotal={totalPeople}
-            />
           </div>
-        </>
-      )}
+        )}
+      </div>
     </section>
   );
 };

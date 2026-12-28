@@ -12,7 +12,8 @@ export const dateInputs = [
 export type CalendarData = {
   people: Person[];
   groups: Group[];
-  events: Event[];
+  // Keyed by YYYY-MM. A month that is missing has not been loaded.
+  eventsByMonth: Record<string, Event[]>;
   timeZone: string;
 };
 
@@ -20,7 +21,7 @@ export type LoadState =
   | { status: "loading"; isRetry?: boolean }
   | { status: "unauthorized"; cookiesBlocked?: boolean }
   | { status: "error" }
-  | { status: "ready"; data: CalendarData };
+  | { status: "ready" };
 
 export type CalendarEventLike = {
   summary?: string | null;

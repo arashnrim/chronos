@@ -14,6 +14,37 @@ import {
   IconChevronRight,
 } from "@tabler/icons-react";
 
+// Defined once, as a new component type on every render would remount the
+// calendar and drop keyboard focus.
+const calendarComponents: NonNullable<
+  React.ComponentProps<typeof DayPicker>["components"]
+> = {
+  Root: ({ className, rootRef, ...props }) => (
+    <div
+      data-slot="calendar"
+      ref={rootRef}
+      className={cn(className)}
+      {...props}
+    />
+  ),
+  Chevron: ({ className, orientation, ...props }) => {
+    const Icon =
+      orientation === "left"
+        ? IconChevronLeft
+        : orientation === "right"
+          ? IconChevronRight
+          : IconChevronDown;
+    return <Icon className={cn("size-4", className)} {...props} />;
+  },
+  WeekNumber: ({ children, ...props }) => (
+    <td {...props}>
+      <div className="flex size-(--cell-size) items-center justify-center text-center">
+        {children}
+      </div>
+    </td>
+  ),
+};
+
 const Calendar = ({
   className,
   classNames,
@@ -136,48 +167,10 @@ const Calendar = ({
         ...classNames,
       }}
       components={{
-        Root: ({ className, rootRef, ...props }) => {
-          return (
-            <div
-              data-slot="calendar"
-              ref={rootRef}
-              className={cn(className)}
-              {...props}
-            />
-          );
-        },
-        Chevron: ({ className, orientation, ...props }) => {
-          if (orientation === "left") {
-            return (
-              <IconChevronLeft className={cn("size-4", className)} {...props} />
-            );
-          }
-
-          if (orientation === "right") {
-            return (
-              <IconChevronRight
-                className={cn("size-4", className)}
-                {...props}
-              />
-            );
-          }
-
-          return (
-            <IconChevronDown className={cn("size-4", className)} {...props} />
-          );
-        },
+        ...calendarComponents,
         DayButton: ({ ...props }) => (
           <CalendarDayButton locale={locale} {...props} />
         ),
-        WeekNumber: ({ children, ...props }) => {
-          return (
-            <td {...props}>
-              <div className="flex size-(--cell-size) items-center justify-center text-center">
-                {children}
-              </div>
-            </td>
-          );
-        },
         ...components,
       }}
       {...props}

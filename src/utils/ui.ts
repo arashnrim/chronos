@@ -1,8 +1,16 @@
-import type { Group } from "@app-types/config";
+import type { Group, Person } from "@app-types/config";
 
 export type CapacityLevel = "low" | "medium" | "high";
 
 export type ActiveTab = "all" | Group;
+
+export const filterByGroup = (
+  people: readonly Person[],
+  activeTab: ActiveTab,
+): Person[] =>
+  people.filter(
+    (person) => activeTab === "all" || person.groups.includes(activeTab.name),
+  );
 
 export const getCapacityLevel = (
   count: number,
@@ -80,6 +88,3 @@ export const getReadableTextColor = (background: string) =>
   getContrastRatio("#000000", background)
     ? "#ffffff"
     : "#000000";
-
-export const getPeopleLabel = (count: number) =>
-  count === 1 ? "person" : "people";
