@@ -2,6 +2,19 @@
 
 Welcome to the repository for Chronos, a web UI for seeing at-a-glance info of availability based on a shared calendar in Google Calendar. The idea is pretty rudimentary and it's likely that you'll find other implementations that do all this and more, but this serves the use case I'm looking for with my specific requirements.
 
+<details>
+
+<summary>AI-assisted development disclaimer</summary>
+
+This repo contains contributions from agentic AI systems, primarily used to build on existing features. Each contribution was iteratively made with me in the loop and was reviewed before being published. These systems' contributions to this repo include:
+
+- Implementing aliasing for people;
+- Implementing and extensively testing the switch to a password-only interface from Basic Auth;
+- Redesigning the UI using skills exclusively designed for critiquing UI; and
+- Identifying and executing fixes, including data-fetching patches, capacity colours, and more clarity in error handling + messages.
+
+</details>
+
 ## Motivations
 
 My current team keeps track of offs, leaves, and other general unavailabilities through a shared calendar on Google Calendar. While this gives easy-to-see, at-a-glance info of who would be unavailable, there isn't a way to see who's left. This little tool was therefore built to quickly determine this, based on a config file.
